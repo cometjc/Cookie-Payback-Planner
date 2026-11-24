@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Value click upgrades from observed clicks over the past five minutes. Publish the click rate every 30 seconds to reduce ranking changes.
 - Confirm the native One mind warning only during that auto-buy call. Keep unrelated prompts manual; explain this behavior in the options.
 ### Fix
+- Pause preferences rebuilding while a menu input has focus. Resume normal refreshes after focus leaves, without pausing calculations or auto-buy.
 - Apply the full x10/x100 ownership target and bank checks to manual building clicks. Show the wait for the remaining batch rather than one building.
 - Stop auto-buy during ascension and reincarnation. Check the post-upgrade bank reserve before spending.
 - Keep flat and CpS-dependent click income distinct when estimating waits across timed buff expiry.

@@ -1,6 +1,27 @@
 import type { CookiePaybackPlanner } from "../core/predictor";
 import { Game, ensureCCSE, l, PlaySound } from "../core/globals";
 
+function isEditingOptions() {
+  const focused = document.activeElement;
+  return Game.onMenu === "prefs" && focused && document.getElementById("menu")?.contains(focused)
+    && focused.matches('input,textarea,select,[contenteditable="true"]');
+}
+
+export function installOptionsFocusGuard() {
+  const original = Game.UpdateMenu;
+  if (typeof original !== "function") return () => {};
+  let active = true;
+  const guarded = function (this: unknown, ...args: any[]) {
+    if (active && isEditingOptions()) return;
+    return original.apply(this, args);
+  };
+  Game.UpdateMenu = guarded;
+  return () => {
+    active = false;
+    if (Game.UpdateMenu === guarded) Game.UpdateMenu = original;
+  };
+}
+
 export function getButtonID(this: CookiePaybackPlanner, config: string) {
   return `CookieProfitPredictor_${config}`;
 }
@@ -177,6 +198,7 @@ export function colorPickerDiv(this: CookiePaybackPlanner) {
 }
 
 export function addOptionsMenu(this: CookiePaybackPlanner) {
+  if (isEditingOptions()) return;
   const body = document.createElement("div");
   body.classList.add("listing");
   body.appendChild(this.sortingDiv());

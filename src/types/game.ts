@@ -43,6 +43,8 @@ export interface Tier {
 export interface Game {
   mods?: Record<string, any>;
   customOptionsMenu: Array<() => void>;
+  onMenu?: string;
+  UpdateMenu?: AnyFunction;
   customStatsMenu: Array<() => void>;
   registerHook?: (hook: string, callback: () => void) => void;
   removeHook?: (hook: string, callback: () => void) => void;

@@ -5,6 +5,7 @@ import { consumeReloadTickDelay } from "./selfReload";
 import { getItemToken, normalizeItemType } from "../strategy/selectors";
 import {enterSandBox, leaveSandBox, getBankCookies} from "../calc/sim";
 import {projectLateBatchBank} from "../calc/projectionTrial";
+import {installOptionsFocusGuard} from "../ui/options";
 
 const ownData = (object: any, key: string) => {
   if (object == null) return undefined;
@@ -374,6 +375,7 @@ export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
     ? bulk - initialOwned % bulk : 0;
   if (batchUnits) {
     const units = buyBuildingBatch.call(this, candidate as Building, batchUnits, initialOwned);
+    if (units <= 0) return;
     recordPurchaseUnits.call(this, units);
     if (units > 0) {
       this.autoBuyRateWindow.add(1, now);
@@ -513,6 +515,7 @@ export function clickProduct(this: CookiePaybackPlanner, what: number) {
 export function init(this: CookiePaybackPlanner) {
   this.dispose({ keepReloadState: false });
   this.isDisposed = false;
+  this.stopOptionsFocusGuard = installOptionsFocusGuard();
 
   const buildMap = (obj: Upgrade[]) =>
     Object.keys(obj).reduce((map, key) => map.set(key, obj[Number(key)]), new Map<string, Upgrade>());
@@ -762,6 +765,8 @@ function removeMenuHook<T>(hooks: T[], target: T | null) {
 }
 
 export function dispose(this: CookiePaybackPlanner, options?: { keepReloadState?: boolean }) {
+  this.stopOptionsFocusGuard?.();
+  this.stopOptionsFocusGuard = () => {};
   this.stopPantheonBindingObserver?.();
   this.stopPantheonBindingObserver = () => {};
   if (this.tickTimerId) {
