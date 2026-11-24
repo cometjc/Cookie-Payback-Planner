@@ -43,13 +43,13 @@ export async function runFunctional(profile, dependencies = {}) {
     }
     if (visibility !== 'hidden') throw Error('Renderer did not become hidden');
     const checkpoint = await c.evaluateJson(`(()=>{const p=Object.values(Game.mods).find(m=>m?.modId==='BestDealHelper');
-      const config={...p.config};
+      const config={...p.config},settings={...p.strategySettings};
       try{p.config.autoBuy=false;p.config.experimentalBatch=false;
         // Functional equivalence must not depend on which variant reaches a wall-clock deadline first.
-        p.config.strategyBudgetMs=10000;p.config.strategyIncrementalBudgetMs=10000;
-        p.config.strategyAStarIncrementalBudgetMs=10000;
+        p.strategySettings.strategyBudgetMs=10000;
+        p.strategySettings.strategyAStarIncrementalBudgetMs=10000;
         return (${qualityCheckpoint.toString()})();}
-      finally{Object.assign(p.config,config);}})()`);
+      finally{Object.assign(p.config,config);Object.assign(p.strategySettings,settings);}})()`);
     const assessment = assessQuality(checkpoint);
     const current = await deps.inspectInstance(trial);
     if (current.target.id !== identity.target.id || current.processes[0].ProcessId !== receipt.ProcessId

@@ -7,20 +7,16 @@ import {
   deriveDynamicHorizon,
   getStrategyStateSignature,
   runAStarSearch,
-  runBeamSearch,
   runIncrementalAStarSearch,
-  runIncrementalBeamSearch,
+  type StrategySearchResult,
 } from "../search/algorithms";
 
 function canReuseIncrementalState(planner: CookiePaybackPlanner, signature: string, now: number) {
   if (!planner.strategyState.frontier.length) return false;
   if (!planner.strategyState.stateSignature || planner.strategyState.stateSignature !== signature) return false;
-  const streakLimit =
-    planner.config.strategyAlgorithm === "astar"
-      ? Math.max(1, planner.config.strategyAStarMaxIncrementalStreak)
-      : Math.max(1, planner.config.strategyMaxIncrementalStreak);
+  const streakLimit = Math.max(1, planner.strategySettings.strategyAStarMaxIncrementalStreak);
   if (planner.strategyState.incrementalStreak >= streakLimit) return false;
-  if (now - planner.strategyState.lastFullRefreshAt >= Math.max(300, planner.config.strategyFullRefreshMs)) return false;
+  if (now - planner.strategyState.lastFullRefreshAt >= Math.max(300, planner.strategySettings.strategyFullRefreshMs)) return false;
   return true;
 }
 
@@ -68,7 +64,6 @@ function getBuffSignatureForInvalidation(planner: CookiePaybackPlanner, now: num
 
 export function invalidateForExternalChange(planner: CookiePaybackPlanner) {
   planner.strategyState.frontier = [];
-  planner.lastBeamFrontier = [];
   planner.strategyState.stateSignature = "";
   planner.strategyState.incrementalStreak = 0;
   planner.strategyState.lastFullRefreshAt = 0;
@@ -81,7 +76,7 @@ export function getStableStrategyScore(this: CookiePaybackPlanner, token: string
     this.strategyScoreByItem = this.strategyState.scoreByItem;
     return nextScore;
   }
-  const alpha = Math.max(0, Math.min(0.95, this.config.strategySmoothing));
+  const alpha = Math.max(0, Math.min(0.95, this.strategySettings.strategySmoothing));
   const smoothed = previous * alpha + nextScore * (1 - alpha);
   this.strategyState.scoreByItem.set(token, smoothed);
   this.strategyScoreByItem = this.strategyState.scoreByItem;
@@ -90,7 +85,7 @@ export function getStableStrategyScore(this: CookiePaybackPlanner, token: string
 
 export function refreshStrategyScores(planner: CookiePaybackPlanner, all: Array<Building | Upgrade>, now: number) {
   if (
-    now - planner.strategyState.lastRefreshAt < Math.max(100, planner.config.strategyRecomputeMs) &&
+    now - planner.strategyState.lastRefreshAt < Math.max(100, planner.strategySettings.strategyRecomputeMs) &&
     planner.strategyState.scoreByItem.size
   ) {
     return;
@@ -118,38 +113,19 @@ export function refreshStrategyScores(planner: CookiePaybackPlanner, all: Array<
 
   const candidates = buildCandidatePool(planner, all, horizons);
   const stateSignature = getStrategyStateSignature(candidates);
-  const strategyAlgorithm = planner.config.strategyAlgorithm === "astar" ? "astar" : "beam";
   const useIncremental = canReuseIncrementalState(planner, stateSignature, now);
-  const budgetMs =
-    strategyAlgorithm === "astar"
-      ? useIncremental
-        ? Math.max(0.2, planner.config.strategyAStarIncrementalBudgetMs)
-        : Math.max(0.5, planner.config.strategyBudgetMs)
-      : useIncremental
-        ? Math.max(0.3, planner.config.strategyIncrementalBudgetMs)
-        : Math.max(0.5, planner.config.strategyBudgetMs);
+  const budgetMs = useIncremental
+    ? Math.max(0.2, planner.strategySettings.strategyAStarIncrementalBudgetMs)
+    : Math.max(0.5, planner.strategySettings.strategyBudgetMs);
   const deadline = performance.now() + budgetMs;
   const baseline = assignBaselineStrategyScores(all);
 
-  let result: any = null;
+  let result: StrategySearchResult | null = null;
   try {
-    if (strategyAlgorithm === "astar") {
-      result = useIncremental
-        ? runIncrementalAStarSearch(planner, all, deadline, horizons, planner.strategyState.frontier)
-        : runAStarSearch(planner, all, deadline, horizons);
-      const shouldFallbackToBeam = !result.scores || (result.budgetHit && result.progressCount <= 0);
-      if (shouldFallbackToBeam) {
-        const fallbackDeadline = performance.now() + Math.max(0.4, planner.config.strategyIncrementalBudgetMs);
-        const fallback = runBeamSearch(planner, all, fallbackDeadline, horizons);
-        result = { ...fallback, budgetHit: true };
-        planner.strategyState.fallbackCount++;
-        planner.strategyState.astarFallbackCount++;
-      }
-    } else {
-      result = useIncremental
-        ? runIncrementalBeamSearch(planner, all, deadline, horizons, planner.strategyState.frontier)
-        : runBeamSearch(planner, all, deadline, horizons);
-    }
+    result = useIncremental
+      ? runIncrementalAStarSearch(planner, all, deadline, horizons, planner.strategyState.frontier)
+      : runAStarSearch(planner, all, deadline, horizons);
+    if (result.budgetHit && result.progressCount <= 0) result = null;
   } catch {
     result = null;
   }
@@ -157,23 +133,22 @@ export function refreshStrategyScores(planner: CookiePaybackPlanner, all: Array<
   let nextScores: Map<string, number> | null = result?.scores ?? null;
   if (!nextScores) {
     planner.strategyState.fallbackCount++;
+    planner.strategyState.astarFallbackCount++;
     nextScores = baseline;
+    planner.strategyState.scoreByItem.clear();
     planner.strategyState.incrementalStreak = 0;
     planner.strategyState.frontier = [];
-    planner.lastBeamFrontier = [];
     planner.strategyState.stateSignature = "";
     planner.strategyState.lastFullRefreshAt = now;
   } else if (result?.mode === "incremental") {
     planner.strategyState.incrementalRuns++;
     planner.strategyState.incrementalStreak++;
     planner.strategyState.frontier = result.frontier;
-    planner.lastBeamFrontier = result.algorithm === "beam" ? result.frontier : [];
     planner.strategyState.stateSignature = stateSignature;
   } else {
     planner.strategyState.fullRuns++;
     planner.strategyState.incrementalStreak = 0;
     planner.strategyState.frontier = result?.frontier ?? [];
-    planner.lastBeamFrontier = result?.algorithm === "beam" ? (result?.frontier ?? []) : [];
     planner.strategyState.stateSignature = stateSignature;
     planner.strategyState.lastFullRefreshAt = now;
   }

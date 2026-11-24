@@ -2,7 +2,7 @@ import type { Config } from "../data/config";
 import { PerformanceExperiment } from "../calc/performance";
 import { ExperimentalBatch } from "../calc/experimentalBatch";
 import type { AnyFunction, Building, Upgrade } from "../types/game";
-import { defaultConfig } from "../data/config";
+import { defaultConfig, defaultStrategySettings } from "../data/config";
 import type { SearchPath } from "../search/algorithms";
 import {
   register,
@@ -137,6 +137,7 @@ export class CookiePaybackPlanner {
   Upgrades = new Map<string, Upgrade>();
   default_config: Config = { ...defaultConfig };
   config: Config = { ...defaultConfig };
+  strategySettings = { ...defaultStrategySettings };
   performanceExperiment = new PerformanceExperiment(this);
   experimentalBatch = new ExperimentalBatch();
   last_config: Config = { ...defaultConfig };
@@ -192,7 +193,6 @@ export class CookiePaybackPlanner {
   lastFullStrategyRefreshAt = 0;
   lastStrategyStateSignature = "";
   lastStrategyFrontier: SearchPath[] = [];
-  lastBeamFrontier: SearchPath[] = [];
   strategyCurrentHorizonShortSec = 60;
   strategyCurrentHorizonLongSec = 120;
   lastObservedBuyBulk = 1;

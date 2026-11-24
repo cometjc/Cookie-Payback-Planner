@@ -148,7 +148,6 @@ function resetPlannerStateForAscension(this: CookiePaybackPlanner) {
   this.lastComputedAtByItem.clear();
   this.highPriorityIds.clear();
   resetStrategyStateForInit.call(this);
-  this.lastBeamFrontier = [];
   this.lastSortedUpgradeTokens = [];
   this.lastSortedBuildingTokens = [];
   this.autoBuyAwaitingFreshBestDeal = false;
@@ -614,7 +613,6 @@ export function init(this: CookiePaybackPlanner) {
   this.refreshSkipCount = 0;
   this.helperExpandedNodes = 0;
   this.helperAbortedByBudget = 0;
-  this.lastBeamFrontier = [];
   this.lastObservedBuyBulk = Number((Game as any).buyBulk || 1);
   this.lastObservedBuffSignature = `${Math.floor(Game.unbuffedCps)}:${Math.floor(Game.cookiesPsRaw)}:${Math.floor(
     Game.globalCpsMult * 1000
@@ -782,7 +780,6 @@ export function dispose(this: CookiePaybackPlanner, options?: { keepReloadState?
   this.highPriorityIds.clear();
   resetStrategyStateForDispose.call(this);
   this.lastStrategyFrontier = this.strategyState.frontier;
-  this.lastBeamFrontier = [];
   this.autoBuyTopCandidates = [];
 
   removeMenuHook(Game.customStatsMenu, this.statsMenuHook);

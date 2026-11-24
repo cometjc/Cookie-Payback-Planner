@@ -19,7 +19,6 @@ export class ExperimentalBatch {
     planner.strategyState.lastRefreshAt = 0;
     planner.strategyState.lastFullRefreshAt = 0;
     planner.strategyState.incrementalStreak = 0;
-    planner.lastBeamFrontier = [];
     planner.lastStrategyFrontier = [];
   }
 

@@ -20,7 +20,6 @@ export class PerformanceExperiment {
   projectionFallbackReasons: Record<string, number> = {};
   private counters = { indexBuilds: 0, indexHits: 0, compilations: 0, compiledHits: 0, indexedQueries: 0, compiledQueries: 0 };
   private current: PerformanceVariant = "baseline";
-  private originalAlgorithm: "beam" | "astar" | null = null;
   private context: { entries: BuffEntry[] | null; fps: number; signature: string; segments: Segment[] } | null = null;
   private buildingModelContext: { model?: ReturnType<typeof createBuildingCpsModel> } | null = null;
   acquireBuildingCpsModel(nodes: BuildingCpsNode[], amounts: number[]) {
@@ -44,19 +43,15 @@ export class PerformanceExperiment {
   }
   setVariant(variant: PerformanceVariant) {
     if (!["baseline", "indexed", "compiled", "search"].includes(variant)) throw new Error("Unknown performance variant");
-    if (this.originalAlgorithm === null) this.originalAlgorithm = this.planner.config.strategyAlgorithm;
     this.current = variant;
     this.context = null;
     this.buildingModelContext = null;
-    this.planner.config.strategyAlgorithm = variant === "search" ? "astar" : this.originalAlgorithm;
     this.reset();
   }
   restore() {
     this.current = "baseline";
     this.context = null;
     this.buildingModelContext = null;
-    if (this.originalAlgorithm !== null) this.planner.config.strategyAlgorithm = this.originalAlgorithm;
-    this.originalAlgorithm = null;
     this.reset();
   }
   private reset() {
@@ -70,7 +65,6 @@ export class PerformanceExperiment {
     state.refreshDurationsMs = []; state.runs = 0; state.fullRuns = 0; state.incrementalRuns = 0;
     state.expandedNodes = 0; state.openPeak = 0; state.timeoutCount = 0; state.budgetHitCount = 0;
     state.astarBudgetHitCount = 0; state.fallbackCount = 0; state.astarFallbackCount = 0;
-    p.strategyScoreByItem = state.scoreByItem; p.lastStrategyFrontier = []; p.lastBeamFrontier = [];
     p.lastStrategyRefreshAt = 0; p.lastFullStrategyRefreshAt = 0; p.lastStrategyStateSignature = "";
     p.profilerDurationsMs = []; p.profilerCallCount = 0; p.profilerComputeCount = 0;
     p.profilerWindowStartedAt = 0; p.profilerLastAvgMs = 0; p.profilerLastP95Ms = 0;

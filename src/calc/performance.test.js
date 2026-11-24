@@ -235,9 +235,8 @@ describe("refresh-scoped performance models", () => {
     })).toThrow("outer");
     expect(p.performanceExperiment.metadata.scoped).toBe(false);
   });
-  it("resets trial state and restores the selected algorithm", () => {
+  it("resets trial state without adding a persisted algorithm setting", () => {
     const p = new CookiePaybackPlanner();
-    p.config.strategyAlgorithm = "beam";
     p.strategyState.scoreByItem.set("old", 9);
     p.strategyState.frontier.push({ score: 1, cookies: 0, cps: 1, elapsedSec: 0, visited: [] });
     p.lastComputedAtByItem.set("old", 1);
@@ -245,7 +244,7 @@ describe("refresh-scoped performance models", () => {
     p.smoothedClickCps = 100;
     p.measuredClicksPerSecond = 4;
     p.performanceExperiment.setVariant("search");
-    expect(p.config.strategyAlgorithm).toBe("astar");
+    expect(p.config).not.toHaveProperty("strategyAlgorithm");
     expect(p.strategyState.scoreByItem.size).toBe(0);
     expect(p.strategyState.frontier).toEqual([]);
     expect(p.lastComputedAtByItem.size).toBe(0);
@@ -253,10 +252,10 @@ describe("refresh-scoped performance models", () => {
     expect(p.smoothedClickCps).toBe(0);
     expect(p.measuredClicksPerSecond).toBe(0);
     p.performanceExperiment.setVariant("compiled");
-    expect(p.config.strategyAlgorithm).toBe("beam");
+    expect(p.config).not.toHaveProperty("strategyAlgorithm");
     p.performanceExperiment.restore();
     expect(p.performanceExperiment.variant).toBe("baseline");
-    expect(p.config.strategyAlgorithm).toBe("beam");
+    expect(p.config).not.toHaveProperty("strategyAlgorithm");
   });
   it("restores sandbox globals and item counts when gains throws", () => {
     const p = new CookiePaybackPlanner();

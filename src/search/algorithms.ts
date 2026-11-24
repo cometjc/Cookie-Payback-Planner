@@ -21,10 +21,6 @@ export type SearchPath = {
   visited: string[];
 };
 
-type BeamPath = SearchPath & {
-  visitedSet: Set<string>;
-};
-
 type AStarNode = SearchPath & {
   g: number;
   f: number;
@@ -33,7 +29,7 @@ type AStarNode = SearchPath & {
 };
 
 export type StrategyMode = "full" | "incremental";
-export type StrategyAlgorithm = "beam" | "astar";
+export type StrategyAlgorithm = "astar";
 
 export type StrategySearchResult = {
   scores: Map<string, number> | null;
@@ -108,15 +104,15 @@ export function deriveDynamicHorizon(planner: CookiePaybackPlanner, all: Array<B
     .filter((me) => !planner.isIgnored(me))
     .map((me) => planner.estimateWaitSeconds(me.getPrice(), Game.cookies, Game.unbuffedCps))
     .filter((waitSec) => Number.isFinite(waitSec) && waitSec > 0);
-  const shortestWait = waits.length ? Math.min(...waits) : planner.config.strategyHorizonMinSec;
-  const minSec = Math.max(5, planner.config.strategyHorizonMinSec);
-  const maxSec = Math.max(minSec, planner.config.strategyHorizonMaxSec);
-  const shortSec = clampNumber(shortestWait * Math.max(1, planner.config.strategyHorizonScale), minSec, maxSec);
+  const shortestWait = waits.length ? Math.min(...waits) : planner.strategySettings.strategyHorizonMinSec;
+  const minSec = Math.max(5, planner.strategySettings.strategyHorizonMinSec);
+  const maxSec = Math.max(minSec, planner.strategySettings.strategyHorizonMaxSec);
+  const shortSec = clampNumber(shortestWait * Math.max(1, planner.strategySettings.strategyHorizonScale), minSec, maxSec);
   const longSec = clampNumber(shortSec * 2, minSec, maxSec);
   return {
     shortSec,
     longSec,
-    longWeight: clampNumber(planner.config.strategyHorizonLongWeight, 0, 1),
+    longWeight: clampNumber(planner.strategySettings.strategyHorizonLongWeight, 0, 1),
   } as HorizonConfig;
 }
 
@@ -125,7 +121,7 @@ export function buildCandidatePool(planner: CookiePaybackPlanner, all: Array<Bui
     .filter((me) => !planner.isIgnored(me))
     .map((me) => evaluateCandidateUtility(planner, me, Game.cookies, Game.unbuffedCps, horizons))
     .sort((a, b) => b.utility - a.utility);
-  const topK = Math.max(2, Math.floor(planner.config.lookaheadTopK));
+  const topK = Math.max(2, Math.floor(planner.strategySettings.lookaheadTopK));
   const selected = scored.slice(0, topK);
   const selectedTokens = new Set(selected.map((candidate) => candidate.token));
   const cheapest = scored.reduce((best, current) => (current.wait < best.wait ? current : best), scored[0] ?? null);
@@ -202,141 +198,6 @@ function estimateAStarHeuristic(
   return h * weight;
 }
 
-function runBeamSearchCore(
-  planner: CookiePaybackPlanner,
-  candidates: StrategyCandidate[],
-  scores: Map<string, number>,
-  deadline: number,
-  seedFrontier: SearchPath[],
-  horizons: HorizonConfig,
-  depthOverride?: number
-) {
-  const width = Math.max(2, Math.floor(planner.config.beamWidth));
-  const depth = depthOverride ?? Math.max(2, Math.floor(planner.config.beamDepth));
-  let frontier: BeamPath[] = seedFrontier.length
-    ? seedFrontier.map((path) => ({
-        score: path.score,
-        cookies: path.cookies,
-        cps: path.cps,
-        elapsedSec: path.elapsedSec,
-        visited: [...path.visited],
-        visitedSet: new Set(path.visited),
-      }))
-    : [
-        {
-          score: 0,
-          cookies: Game.cookies,
-          cps: Math.max(1, Game.unbuffedCps),
-          elapsedSec: 0,
-          visited: [],
-          visitedSet: new Set<string>(),
-        },
-      ];
-
-  for (let d = 0; d < depth; d++) {
-    if (performance.now() > deadline) {
-      planner.strategyState.timeoutCount++;
-      return { scores: null, frontier: [] };
-    }
-    const nextFrontier = new MaxHeap<BeamPath>((a, b) => a.score - b.score);
-    for (const path of frontier) {
-      for (const candidate of candidates) {
-        if (path.visitedSet.has(candidate.token)) {
-          continue;
-        }
-        planner.strategyState.expandedNodes++;
-        const evaled = evaluateCandidateUtility(planner, candidate.item, path.cookies, path.cps, horizons, path.elapsedSec);
-        const nextCookies = getNextCookiesAfterPurchase(planner, path.cookies, candidate.item.getPrice());
-        const nextCps = Math.max(1, path.cps + evaled.gain);
-        const nextElapsedSec = path.elapsedSec + Math.max(0, evaled.wait);
-        const nextVisited = [...path.visited, candidate.token];
-        const nextVisitedSet = new Set(path.visitedSet);
-        nextVisitedSet.add(candidate.token);
-        nextFrontier.push({
-          score: path.score + evaled.utility * Math.pow(0.7, d),
-          cookies: nextCookies,
-          cps: nextCps,
-          elapsedSec: nextElapsedSec,
-          visited: nextVisited,
-          visitedSet: nextVisitedSet,
-        });
-        nextFrontier.trimToSize(width);
-      }
-    }
-    if (!nextFrontier.size) {
-      break;
-    }
-    frontier = [];
-    while (nextFrontier.size) {
-      const nextPath = nextFrontier.pop();
-      if (!nextPath) break;
-      frontier.push(nextPath);
-    }
-  }
-
-  for (const path of frontier) {
-    const firstToken = path.visited[0];
-    if (!firstToken) continue;
-    scores.set(firstToken, Math.max(scores.get(firstToken) ?? 0, path.score));
-  }
-  return {
-    scores,
-    frontier: frontier.map((path) => ({
-      score: path.score,
-      cookies: path.cookies,
-      cps: path.cps,
-      elapsedSec: path.elapsedSec,
-      visited: [...path.visited],
-    })),
-  };
-}
-
-export function runBeamSearch(
-  planner: CookiePaybackPlanner,
-  all: Array<Building | Upgrade>,
-  deadline: number,
-  horizons: HorizonConfig
-): StrategySearchResult {
-  const candidates = buildCandidatePool(planner, all, horizons);
-  const scores = assignBaselineStrategyScores(all);
-  const result = runBeamSearchCore(planner, candidates, scores, deadline, [], horizons);
-  return {
-    scores: result.scores,
-    frontier: result.frontier,
-    mode: "full",
-    algorithm: "beam",
-    openPeak: result.frontier.length,
-    budgetHit: false,
-    progressCount: result.frontier.length,
-    timedOut: false,
-  };
-}
-
-export function runIncrementalBeamSearch(
-  planner: CookiePaybackPlanner,
-  all: Array<Building | Upgrade>,
-  deadline: number,
-  horizons: HorizonConfig,
-  seed: SearchPath[]
-): StrategySearchResult {
-  const candidates = buildCandidatePool(planner, all, horizons);
-  const scores = assignBaselineStrategyScores(all);
-  const tokenSet = new Set(candidates.map((candidate) => candidate.token));
-  const seedFrontier = sanitizeFrontier(seed, tokenSet);
-  const depth = Math.max(1, Math.floor(planner.config.beamDepth) - 1);
-  const result = runBeamSearchCore(planner, candidates, scores, deadline, seedFrontier, horizons, depth);
-  return {
-    scores: result.scores,
-    frontier: result.frontier,
-    mode: "incremental",
-    algorithm: "beam",
-    openPeak: result.frontier.length,
-    budgetHit: false,
-    progressCount: result.frontier.length,
-    timedOut: false,
-  };
-}
-
 function runAStarSearchCore(
   planner: CookiePaybackPlanner,
   candidates: StrategyCandidate[],
@@ -346,10 +207,10 @@ function runAStarSearchCore(
   seedFrontier: SearchPath[],
   depthOverride?: number
 ) {
-  const maxExpand = Math.max(20, Math.floor(planner.config.strategyAStarMaxExpand));
-  const openLimit = Math.max(20, Math.floor(planner.config.strategyAStarOpenLimit));
-  const depthLimit = depthOverride ?? Math.max(2, Math.floor(planner.config.beamDepth));
-  const heuristicWeight = Math.max(0, planner.config.strategyAStarHeuristicWeight);
+  const maxExpand = Math.max(20, Math.floor(planner.strategySettings.strategyAStarMaxExpand));
+  const openLimit = Math.max(20, Math.floor(planner.strategySettings.strategyAStarOpenLimit));
+  const depthLimit = depthOverride ?? Math.max(2, Math.floor(planner.strategySettings.depthLimit));
+  const heuristicWeight = Math.max(0, planner.strategySettings.strategyAStarHeuristicWeight);
   const heuristicPool = [...candidates].sort((a, b) => b.utility - a.utility);
   const open = new MaxHeap<AStarNode>((a, b) => a.f - b.f);
   if (seedFrontier.length) {
@@ -469,7 +330,7 @@ function runAStarSearchCore(
 
   return {
     scores,
-    frontier: nextFrontier.slice(0, Math.max(3, Math.floor(planner.config.beamWidth))),
+    frontier: nextFrontier.slice(0, Math.max(3, Math.floor(planner.strategySettings.frontierLimit))),
     mode: "full",
     algorithm: "astar" as StrategyAlgorithm,
     openPeak,
@@ -501,7 +362,7 @@ export function runIncrementalAStarSearch(
   const scores = assignBaselineStrategyScores(all);
   const tokenSet = new Set(candidates.map((candidate) => candidate.token));
   const seedFrontier = sanitizeFrontier(seed, tokenSet);
-  const depth = Math.max(1, Math.floor(planner.config.beamDepth) - 1);
+  const depth = Math.max(1, Math.floor(planner.strategySettings.depthLimit) - 1);
   const result = runAStarSearchCore(planner, candidates, scores, deadline, horizons, seedFrontier, depth);
   return {
     ...result,

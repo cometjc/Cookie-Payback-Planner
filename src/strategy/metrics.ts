@@ -25,7 +25,7 @@ export function maybeLogMetrics(planner: CookiePaybackPlanner) {
     planner.strategyState.refreshDurationsMs.reduce((acc, value) => acc + value, 0) /
     Math.max(1, planner.strategyState.refreshDurationsMs.length);
   const p95StrategyRefresh = percentile(planner.strategyState.refreshDurationsMs, 95);
-  const activeAlgorithm = planner.config.strategyAlgorithm === "astar" ? "astar" : "beam";
+  const activeAlgorithm = "astar";
   console.log(
     `[CPP metrics] alg=${activeAlgorithm} refresh success=${success}/${attempts} (${successRate.toFixed(1)}%) avg=${avgRefresh.toFixed(2)}ms p95=${p95Refresh.toFixed(2)}ms skipped=${planner.refreshSkipCount} helperNodes=${planner.helperExpandedNodes} strategyNodes=${planner.strategyState.expandedNodes} strategyOpenPeak=${planner.strategyState.openPeak} strategyRefreshAvg=${avgStrategyRefresh.toFixed(2)}ms strategyRefreshP95=${p95StrategyRefresh.toFixed(2)}ms strategyTimeout=${planner.strategyState.timeoutCount} strategyBudgetHit=${planner.strategyState.budgetHitCount} astarBudgetHit=${planner.strategyState.astarBudgetHitCount} fallback=${planner.strategyState.fallbackCount} astarFallback=${planner.strategyState.astarFallbackCount} strategyMode full=${planner.strategyState.fullRuns} incremental=${planner.strategyState.incrementalRuns} streak=${planner.strategyState.incrementalStreak}`,
   );
