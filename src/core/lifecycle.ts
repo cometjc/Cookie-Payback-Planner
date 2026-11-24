@@ -268,7 +268,7 @@ function buyAutoUpgrade(candidate: Upgrade) {
 }
 
 export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
-  if (!this.config.autoBuy || Game.promptOn) {
+  if (!this.config.autoBuy || Game.promptOn || Game.OnAscend || Game.AscendTimer || Game.ReincarnateTimer) {
     return;
   }
   this.autoBuyAttemptCount++;

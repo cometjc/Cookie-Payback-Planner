@@ -86,6 +86,9 @@ export interface Game {
   clickStr: string;
   Popup?: (text: string) => void;
   promptOn?: number;
+  OnAscend?: number | boolean;
+  AscendTimer?: number;
+  ReincarnateTimer?: number;
   Prompt?: AnyFunction;
   Notify?: (title: string, desc?: string, icon?: [number, number], quick?: boolean) => void;
 }

@@ -24,13 +24,14 @@ function fixture(name = "Lucky day") {
   return {p, item};
 }
 beforeEach(() => Object.assign(game, {cookies: 100, buyMode: 1, promptOn: 0,
+  OnAscend: 0, AscendTimer: 0, ReincarnateTimer: 0,
   unbuffedCps: 10, Prompt: vi.fn(), CalculateGains() {}}));
 
 it.each(["Lucky day", "Serendipity", "Get lucky"])("buys affordable %s without an ROI candidate", name => {
   const {p, item} = fixture(name); tryAutoBuyFromMainLoop.call(p);
   expect(item.bought).toBe(1); expect(game.cookies).toBe(60);
 });
-it.each(["bank", "disabled", "vault", "ignored", "bought", "invalid price", "prompt"])("does not buy utility upgrade: %s", reason => {
+it.each(["bank", "disabled", "vault", "ignored", "bought", "invalid price", "prompt", "OnAscend", "AscendTimer", "ReincarnateTimer"])("does not buy utility upgrade: %s", reason => {
   const {p, item} = fixture();
   if (reason === "bank") game.cookies = 99;
   if (reason === "disabled") p.config.autoBuyLuck = false;
@@ -39,6 +40,7 @@ it.each(["bank", "disabled", "vault", "ignored", "bought", "invalid price", "pro
   if (reason === "bought") item.bought = 1;
   if (reason === "invalid price") item.getPrice = () => NaN;
   if (reason === "prompt") game.promptOn = 1;
+  if (["OnAscend", "AscendTimer", "ReincarnateTimer"].includes(reason)) game[reason] = 1;
   tryAutoBuyFromMainLoop.call(p); expect(item.buy).not.toHaveBeenCalled();
 });
 it("confirms only the known warning synchronously caused by this auto-buy", () => {
