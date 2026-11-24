@@ -73,6 +73,22 @@ it("restores passive production when the click formula throws", () => {
   game.mouseCps = () => {throw Error("click hook");};
   expect(() => p.updateBestCpsAcceleration(item)).toThrow("click hook"); expect(game.cookiesPs).toBe(700);
 });
+it("keeps flat click income after passive Frenzy expires while waiting", () => {
+  const {p} = simulation(); game.cookiesPs = 700;
+  game.buffs = {frenzy: {time: 30, multCpS: 7}};
+  game.mouseCps = () => 1; game.computedMouseCps = 1;
+  expect(p.estimateWaitSeconds(1000, 0, 100)).toBeCloseTo(1 + (1000 - 704) / 104);
+});
+it("revalues CpS-dependent clicks and click multipliers across expiry", () => {
+  const {p} = simulation(); game.cookiesPs = 700;
+  game.buffs = {frenzy: {time: 30, multCpS: 7}, click: {time: 60, multClick: 10}};
+  game.mouseCps = () => (1 + game.cookiesPs * .01) * 10;
+  game.computedMouseCps = 80;
+  // First second: 700 + 4*80. Second: 100 + 4*20. Then: 100 + 4*2.
+  expect(p.estimateWaitSeconds(2000, 0, 100)).toBeCloseTo(2 + (2000 - 1020 - 180) / 108);
+  expect(game.cookiesPs).toBe(700);
+  expect(p.estimateWaitSeconds(800, 0, 100, 2)).toBeCloseTo(800 / 108);
+});
 it("invalidates equal-income cache entries when the underlying click rate changes", () => {
   const {p, item} = simulation(); p.updateBestCpsAcceleration(item);
   const score = item.BestCpsAcceleration;

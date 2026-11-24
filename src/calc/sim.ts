@@ -80,6 +80,15 @@ function getCurrentCookiePerClick() {
   return 0;
 }
 
+function getNativeClickIncome(rate: number, passiveCps: number, clickMult: number) {
+  const originalCps = Game.cookiesPs;
+  try {
+    Game.cookiesPs = passiveCps;
+    const perClick = Game.mouseCps ? Game.mouseCps() : getCurrentCookiePerClick();
+    return rate * Math.max(0, Number.isFinite(perClick) ? perClick : 0) / clickMult;
+  } finally { Game.cookiesPs = originalCps; }
+}
+
 function collectTimedBuffWindows(this: CookiePaybackPlanner, elapsedOffsetSec = 0): TimedCpsWindow[] {
   const buffs = ((Game as any).buffs ?? {}) as Record<string, any>;
   const fps = Number.isFinite(Game.fps) && (Game.fps as number) > 0 ? (Game.fps as number) : 30;
@@ -163,7 +172,8 @@ function estimateWaitWithTimedWindows(
   remainingCookies: number,
   basePassiveCps: number,
   baseClickCps: number,
-  timedWindows: TimedCpsWindow[]
+  timedWindows: TimedCpsWindow[],
+  clickIncomeAtPassive?: (mult: number) => number
 ) {
   if (!Number.isFinite(remainingCookies) || remainingCookies <= 0) {
     return 0;
@@ -171,7 +181,7 @@ function estimateWaitWithTimedWindows(
   const safeBasePassiveCps = Math.max(0, basePassiveCps);
   const safeBaseClickCps = Math.max(0, baseClickCps);
   if (!timedWindows.length) {
-    const cps = safeBasePassiveCps + safeBaseClickCps;
+    const cps = safeBasePassiveCps + (clickIncomeAtPassive ? clickIncomeAtPassive(1) : safeBaseClickCps);
     return cps <= 0 ? Infinity : remainingCookies / cps;
   }
   const breakpoints = [...new Set(timedWindows.map((window) => window.remainingSec).filter((sec) => sec > 0))]
@@ -192,7 +202,8 @@ function estimateWaitWithTimedWindows(
         clickMult *= window.clickMult;
       }
     }
-    const segmentCps = safeBasePassiveCps * passiveMult + safeBaseClickCps * passiveMult * clickMult;
+    const clickCps = clickIncomeAtPassive ? clickIncomeAtPassive(passiveMult) : safeBaseClickCps * passiveMult;
+    const segmentCps = safeBasePassiveCps * passiveMult + clickCps * clickMult;
     if (segmentCps > 0) {
       const produced = segmentCps * duration;
       if (produced >= remaining) {
@@ -202,7 +213,7 @@ function estimateWaitWithTimedWindows(
     }
     elapsed = breakpoint;
   }
-  const steadyCps = safeBasePassiveCps + safeBaseClickCps;
+  const steadyCps = safeBasePassiveCps + (clickIncomeAtPassive ? clickIncomeAtPassive(1) : safeBaseClickCps);
   if (steadyCps <= 0) {
     return Infinity;
   }
@@ -298,6 +309,12 @@ function estimateWaitWithBank(
     return 0;
   }
   const timedWindows = collectTimedBuffWindows.call(this, elapsedOffsetSec);
+  if (this.measuredClicksPerSecond > 0 && typeof Game.mouseCps === "function") {
+    const clickMultNow = collectTimedBuffWindows.call(this).reduce((mult, window) => mult * window.clickMult, 1);
+    // Callers supply unbuffed passive production; native CPC keeps flat and CpS-dependent gains distinct.
+    return estimateWaitWithTimedWindows(remaining, Math.max(0, cps), 0, timedWindows,
+      mult => getNativeClickIncome(this.measuredClicksPerSecond, Math.max(0, cps) * mult, clickMultNow));
+  }
   let passiveMultNow = 1;
   let clickMultNow = 1;
   for (const window of timedWindows) {
@@ -489,16 +506,7 @@ export function updateBestCpsAcceleration(this: CookiePaybackPlanner, me: Buildi
   const clickRate = Math.max(0, this.measuredClicksPerSecond || 0);
   const clickBuffMult = clickRate > 0 ? collectTimedBuffWindows.call(this).reduce(
     (mult, window) => mult * window.clickMult, 1) : 1;
-  const income = () => {
-    if (!clickRate) return Game.unbuffedCps;
-    const currentCps = Game.cookiesPs;
-    // Ask the native click formula for unbuffed production; flat click gains must not be divided by Frenzy.
-    try {
-      Game.cookiesPs = Game.unbuffedCps;
-      const perClick = Game.mouseCps ? Game.mouseCps() : getCurrentCookiePerClick();
-      return Game.unbuffedCps + clickRate * Math.max(0, Number.isFinite(perClick) ? perClick : 0) / clickBuffMult;
-    } finally { Game.cookiesPs = currentCps; }
-  };
+  const income = () => Game.unbuffedCps + (clickRate ? getNativeClickIncome(clickRate, Game.unbuffedCps, clickBuffMult) : 0);
   const oldIncome = income();
   const sim = this.initSimData();
   let temporaryTier: Upgrade | null = null;
