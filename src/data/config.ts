@@ -3,6 +3,7 @@ export interface Config {
   sortGrandmapocalypse: boolean;
   sortWizardTower: boolean;
   autoBuy: boolean;
+  autoBuyLuck: boolean;
   color0: string;
   color1: string;
   color7: string;
@@ -41,6 +42,7 @@ export const defaultConfig: Config = {
   sortGrandmapocalypse: true,
   sortWizardTower: true,
   autoBuy: false,
+  autoBuyLuck: true,
   color0: "#00ffff",
   color1: "#00ff00",
   color7: "#ffd939",

@@ -214,20 +214,25 @@ export function getCurrentBuyCount(this: CookiePaybackPlanner) {
   return 1;
 }
 
-function isCandidateStillValid(this: CookiePaybackPlanner, candidate: any, now: number) {
+function isCandidateStillValid(this: CookiePaybackPlanner, candidate: any, now: number, requireFresh = true) {
   if (!candidate || typeof candidate.getPrice !== "function") {
     return false;
   }
   const candidateType = normalizeItemType(candidate);
-  if (candidateType === "upgrade" && !Game.UpgradesInStore.includes(candidate)) {
+  if (candidateType === "upgrade" && (candidate.bought || !Game.UpgradesInStore.includes(candidate))) {
     return false;
   }
+  if (this.isIgnored?.(candidate) || candidate.isVaulted?.()) return false;
+  const price = candidate.getPrice(), bank = this.config.isBanking ? this.getBankCookies() : 0;
+  if (!Number.isFinite(price) || price < 0 || !Number.isFinite(bank) || bank < 0
+    || !Number.isFinite(Game.cookies) || Game.cookies - price < bank) return false;
   if (candidateType === "building" && candidate.l?.classList?.contains("toggledOff")) {
     return false;
   }
   if (this.estimateWaitSeconds(candidate.getPrice(), Game.cookies, Game.unbuffedCps) !== 0) {
     return false;
   }
+  if (!requireFresh) return true;
   if (this.autoBuyBestCandidateAt <= 0) {
     return false;
   }
@@ -239,8 +244,28 @@ function isCandidateStillValid(this: CookiePaybackPlanner, candidate: any, now: 
   return true;
 }
 
+function buyAutoUpgrade(candidate: Upgrade) {
+  const prompt = Game.Prompt;
+  if (candidate.name !== "One mind" || Game.UpgradesById[candidate.id] !== candidate || !prompt) {
+    candidate.buy();
+    return;
+  }
+  let confirmed = false;
+  // Only intercept the native Yes action emitted inside this purchase call.
+  Game.Prompt = function (text: any, options: any, ...rest: any[]) {
+    if (!confirmed && typeof text === "string" && text.startsWith("<id RequiresConfirmation>")
+      && options?.[0]?.[1] === `Game.UpgradesById[${candidate.id}].buy(1);Game.ClosePrompt();`) {
+      confirmed = true;
+      return candidate.buy(1);
+    }
+    return prompt.call(Game, text, options, ...rest);
+  };
+  try { candidate.buy(); }
+  finally { Game.Prompt = prompt; }
+}
+
 export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
-  if (!this.config.autoBuy) {
+  if (!this.config.autoBuy || Game.promptOn) {
     return;
   }
   this.autoBuyAttemptCount++;
@@ -249,9 +274,11 @@ export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
     return;
   }
   const now = Date.now();
-  const top1 = this.autoBuyBestCandidate;
-  let candidate = top1;
-  if (!candidate || !isCandidateStillValid.call(this, candidate, now)) {
+  const utility = this.config.autoBuyLuck && Game.UpgradesInStore?.find(upgrade =>
+    ["Lucky day", "Serendipity", "Get lucky"].includes(upgrade.name)
+    && isCandidateStillValid.call(this, upgrade, now, false));
+  const candidate = utility || this.autoBuyBestCandidate;
+  if (!candidate || !isCandidateStillValid.call(this, candidate, now, !utility)) {
     this.autoBuySkipUnavailableCount++;
     this.uiDirty = true;
     this.pendingSimRecalc = true;
@@ -262,6 +289,19 @@ export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
       ? Math.max(0, Math.floor((candidate as any).BestBuyToAmount))
       : 0;
   const initialOwned = getItemOwnedCount(candidate);
+  if (normalizeItemType(candidate) === "upgrade" && this.config.isBanking) {
+    const price = candidate.getPrice(), cookies = Game.cookies;
+    const sandbox = this.enterSandBox(candidate);
+    let affordable = false;
+    try {
+      Game.cookies = cookies - price;
+      candidate.bought = 1;
+      Game.CalculateGains();
+      const bank = this.getBankCookies();
+      affordable = Number.isFinite(bank) && bank >= 0 && Game.cookies >= bank;
+    } finally { Game.cookies = cookies; this.leaveSandBox(sandbox); }
+    if (!affordable) return;
+  }
   const bulk = this.getCurrentBuyCount();
   const batchUnits = normalizeItemType(candidate) === "building" && bulk > 1
     ? bulk - initialOwned % bulk : 0;
@@ -355,8 +395,9 @@ export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
       if (!Number.isFinite(price) || price < 0 || !Number.isFinite(bank) || bank < 0
         || !Number.isFinite(Game.cookies) || Game.cookies - price < bank) break;
       if (normalizeItemType(candidate) === "building") candidate.buy(1);
-      else candidate.buy();
-    } else candidate.buy();
+      else buyAutoUpgrade(candidate as Upgrade);
+    } else if (normalizeItemType(candidate) === "upgrade") buyAutoUpgrade(candidate as Upgrade);
+    else candidate.buy();
     const afterOwned = getItemOwnedCount(candidate);
     const boughtUnits = Math.max(0, afterOwned - beforeOwned);
     if (boughtUnits <= 0) {

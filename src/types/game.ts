@@ -84,6 +84,8 @@ export interface Game {
   fps?: number;
   clickStr: string;
   Popup?: (text: string) => void;
+  promptOn?: number;
+  Prompt?: AnyFunction;
   Notify?: (title: string, desc?: string, icon?: [number, number], quick?: boolean) => void;
 }
 
