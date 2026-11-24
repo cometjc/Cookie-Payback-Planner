@@ -161,7 +161,7 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
       me.l.appendChild(span);
     }
 
-    let nextText = "";
+    let nextText = me.waitingTime ? `⏳${me.waitingTime}` : "";
     let nextColorMode: "rainbow" | "solid" = "solid";
     let nextColorValue = "";
     if (metric && metric.score !== 0) {
@@ -218,7 +218,7 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
       this.insertAfter(span, l("productPrice" + me.id));
     }
 
-    let nextText = "";
+    let nextText = me.waitingTime ? `⏳${me.waitingTime}` : "";
     let nextColorMode: "rainbow" | "solid" = "solid";
     let nextColorValue = "";
     if (metric && metric.score !== 0) {
@@ -506,6 +506,7 @@ function updateUIInRefresh(this: CookiePaybackPlanner) {
 
   const displayScores = all.map((e) => displayScoreByToken.get(getItemToken(e)) ?? 0).filter((e) => e !== 0);
   if (displayScores.length === 0) {
+    all.forEach(me => this.updateNotation(me));
     return;
   }
   const scoreEntries = all.map((me) => ({

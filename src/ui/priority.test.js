@@ -26,11 +26,13 @@ it("indexes priorities once while preserving the reference ordering and ties", (
     minBudget: 3, maxBudget: 60,
     updateBestCpsAcceleration: item => actual.push(item.id),
     updateHelperOrder() {}, updateColorRender() {},
+    updateNotation: vi.fn(),
     strategyState: { scoreByItem: new Map() },
   };
   const expected = [...items].sort((a, b) => getPriorityScore(planner, b, Date.now(), new Set()) - getPriorityScore(planner, a, Date.now(), new Set())).map(x => x.id);
   items.forEach(x => x.getPrice.mockClear());
   updateUI.call(planner);
   expect(actual).toEqual(expected);
+  expect(planner.updateNotation).toHaveBeenCalledTimes(items.length);
   items.forEach(x => expect(x.getPrice).toHaveBeenCalledTimes(1));
 });

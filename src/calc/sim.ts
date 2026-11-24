@@ -692,7 +692,12 @@ export function updateColorRender(
 }
 
 export function calcWaitingTime(this: CookiePaybackPlanner, me: Building | Upgrade) {
-  const seconds = this.estimateWaitSeconds(me.getPrice(), Game.cookies, Game.unbuffedCps);
+  const bulk = this.getCurrentBuyCount();
+  const isBatch = normalizeItemType(me) === "building" && bulk > 1;
+  const price = isBatch && typeof (me as Building).getSumPrice === "function"
+    ? (me as Building).getSumPrice!(bulk - me.amount % bulk) : me.getPrice();
+  const seconds = this.estimateWaitSeconds(price, Game.cookies, Game.unbuffedCps);
+  if (isBatch && !Number.isFinite(seconds)) return "Waiting";
   if (!Number.isFinite(seconds) || seconds <= 0) return "";
   const a = [
     Math.floor(seconds / 60 / 60 / 24 / 30 / 12) + "y",

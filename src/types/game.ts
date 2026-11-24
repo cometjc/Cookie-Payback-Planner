@@ -23,6 +23,7 @@ export interface BaseItem {
 }
 
 export interface Building extends BaseItem {
+  getSumPrice?: (amount: number) => number;
   classList: DOMTokenList;
   price: number;
   locked: number;

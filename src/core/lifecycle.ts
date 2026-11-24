@@ -1,4 +1,4 @@
-import type { Upgrade } from "../types/game";
+import type { Building, Upgrade } from "../types/game";
 import type { CookiePaybackPlanner } from "./predictor";
 import { Game, ensureCCSE } from "./globals";
 import { consumeReloadTickDelay } from "./selfReload";
@@ -267,6 +267,71 @@ function buyAutoUpgrade(candidate: Upgrade) {
   finally { Game.Prompt = prompt; }
 }
 
+function buyBuildingBatch(this: CookiePaybackPlanner, candidate: Building, batchUnits: number, initialOwned: number) {
+  // Probe native prices and reserves at every intermediate state before spending.
+  const originalCookies = Game.cookies;
+  const enteredNatively = batchUnits >= 32 && nativeBankMethods(this);
+  const sandbox = this.enterSandBox(candidate);
+  const sandboxWin = ownData(Game, "Win"), nativePrices: number[] = [];
+  const nativeBalances: number[] = [];
+  let remaining = Game.cookies, affordable = Number.isFinite(remaining);
+  try {
+    // Native buy defers gains until after the batch; validate that price path first.
+    for (let unit = 0; affordable && unit < batchUnits; unit++) {
+      const price = candidate.getPrice();
+      affordable = Number.isFinite(price) && price >= 0 && remaining >= price;
+      if (!affordable) break;
+      remaining -= price; Game.cookies = remaining;
+      nativeBalances.push(remaining);
+      if (enteredNatively) nativePrices.push(price);
+      candidate.amount++; candidate.bought++;
+    }
+    candidate.amount = sandbox.amount; candidate.bought = sandbox.bought;
+    Game.cookies = originalCookies; remaining = originalCookies;
+    let bankProven = false;
+    if (affordable && enteredNatively && nativeBankMethods(this)) {
+      let ledgerCash = originalCookies;
+      let consistent = typeof originalCookies === "number" && Number.isFinite(originalCookies)
+        && nativePrices.length === batchUnits && nativeBalances.length === batchUnits;
+      for (let unit = 0; consistent && unit < batchUnits; unit++) {
+        ledgerCash -= nativePrices[unit]; consistent = Object.is(ledgerCash, nativeBalances[unit]);
+      }
+      const config = ownData(this, "config"), seconds = ownData(config, "bankingSeconds");
+      const enabled = ownData(ownData(this, "performanceExperiment"), "productionProjectionEnabled");
+      const raw = ownData(Game, "cookiesPsRaw"), win = Object.getOwnPropertyDescriptor(Game, "Win"), originalWin = ownData(sandbox, "Win");
+      if (consistent && ownData(config, "isBanking") === true && enabled === true
+        && (typeof seconds === "number" || typeof seconds === "string" || typeof seconds === "boolean") && Number.isFinite(Number(seconds)) && Number(seconds) >= 0
+        && Number.isFinite(raw) && nativeBalances[batchUnits - 1] > Number(seconds) * raw
+        && win && Object.prototype.hasOwnProperty.call(win, "value") && win.writable && win.value === sandboxWin) {
+        let bound: number | undefined;
+        try { Game.Win = originalWin; bound = projectLateBatchBank(Game, candidate, batchUnits, Number(seconds), nativePrices); }
+        finally {
+          const current = Object.getOwnPropertyDescriptor(Game, "Win");
+          if (current && Object.prototype.hasOwnProperty.call(current, "value") && current.writable && current.value === originalWin) Game.Win = sandboxWin;
+        }
+        const restored = Object.getOwnPropertyDescriptor(Game, "Win");
+        bankProven = !!restored && Object.prototype.hasOwnProperty.call(restored, "value") && restored.value === sandboxWin
+          && bound !== undefined && nativeBalances.every(balance => balance > bound!);
+      }
+    }
+    for (let unit = 0; !bankProven && this.config.isBanking && affordable && unit < batchUnits; unit++) {
+      const price = candidate.getPrice(), bank = this.config.isBanking ? this.getBankCookies() : 0;
+      affordable = Number.isFinite(price) && price >= 0 && Number.isFinite(bank) && bank >= 0
+        && remaining - price >= bank && nativeBalances[unit] >= bank;
+      if (!affordable) break;
+      remaining -= price; Game.cookies = remaining;
+      candidate.amount++; candidate.bought++;
+      Game.CalculateGains();
+      const nextBank = this.config.isBanking ? this.getBankCookies() : 0;
+      affordable = Number.isFinite(nextBank) && nextBank >= 0 && remaining >= nextBank
+        && nativeBalances[unit] >= nextBank;
+    }
+  } finally { Game.cookies = originalCookies; this.leaveSandBox(sandbox); }
+  if (!affordable) return 0;
+  candidate.buy(batchUnits);
+  return Math.max(0, getItemOwnedCount(candidate) - initialOwned);
+}
+
 export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
   if (!this.config.autoBuy || Game.promptOn || Game.OnAscend || Game.AscendTimer || Game.ReincarnateTimer) {
     return;
@@ -309,68 +374,7 @@ export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
   const batchUnits = normalizeItemType(candidate) === "building" && bulk > 1
     ? bulk - initialOwned % bulk : 0;
   if (batchUnits) {
-    // Probe native prices and reserves at every intermediate state before spending.
-    const originalCookies = Game.cookies;
-    const enteredNatively = batchUnits >= 32 && nativeBankMethods(this);
-    const sandbox = this.enterSandBox(candidate);
-    const sandboxWin = ownData(Game, "Win"), nativePrices: number[] = [];
-    const nativeBalances: number[] = [];
-    let remaining = Game.cookies, affordable = Number.isFinite(remaining);
-    try {
-      // Native buy defers gains until after the batch; validate that price path first.
-      for (let unit = 0; affordable && unit < batchUnits; unit++) {
-        const price = candidate.getPrice();
-        affordable = Number.isFinite(price) && price >= 0 && remaining >= price;
-        if (!affordable) break;
-        remaining -= price; Game.cookies = remaining;
-        nativeBalances.push(remaining);
-        if (enteredNatively) nativePrices.push(price);
-        candidate.amount++; candidate.bought++;
-      }
-      candidate.amount = sandbox.amount; candidate.bought = sandbox.bought;
-      Game.cookies = originalCookies; remaining = originalCookies;
-      let bankProven = false;
-      if (affordable && enteredNatively && nativeBankMethods(this)) {
-        let ledgerCash = originalCookies;
-        let consistent = typeof originalCookies === "number" && Number.isFinite(originalCookies)
-          && nativePrices.length === batchUnits && nativeBalances.length === batchUnits;
-        for (let unit = 0; consistent && unit < batchUnits; unit++) {
-          ledgerCash -= nativePrices[unit]; consistent = Object.is(ledgerCash, nativeBalances[unit]);
-        }
-        const config = ownData(this, "config"), seconds = ownData(config, "bankingSeconds");
-        const enabled = ownData(ownData(this, "performanceExperiment"), "productionProjectionEnabled");
-        const raw = ownData(Game, "cookiesPsRaw"), win = Object.getOwnPropertyDescriptor(Game, "Win"), originalWin = ownData(sandbox, "Win");
-        if (consistent && ownData(config, "isBanking") === true && enabled === true
-          && (typeof seconds === "number" || typeof seconds === "string" || typeof seconds === "boolean") && Number.isFinite(Number(seconds)) && Number(seconds) >= 0
-          && Number.isFinite(raw) && nativeBalances[batchUnits - 1] > Number(seconds) * raw
-          && win && Object.prototype.hasOwnProperty.call(win, "value") && win.writable && win.value === sandboxWin) {
-          let bound: number | undefined;
-          try { Game.Win = originalWin; bound = projectLateBatchBank(Game, candidate, batchUnits, Number(seconds), nativePrices); }
-          finally {
-            const current = Object.getOwnPropertyDescriptor(Game, "Win");
-            if (current && Object.prototype.hasOwnProperty.call(current, "value") && current.writable && current.value === originalWin) Game.Win = sandboxWin;
-          }
-          const restored = Object.getOwnPropertyDescriptor(Game, "Win");
-          bankProven = !!restored && Object.prototype.hasOwnProperty.call(restored, "value") && restored.value === sandboxWin
-            && bound !== undefined && nativeBalances.every(balance => balance > bound!);
-        }
-      }
-      for (let unit = 0; !bankProven && this.config.isBanking && affordable && unit < batchUnits; unit++) {
-        const price = candidate.getPrice(), bank = this.config.isBanking ? this.getBankCookies() : 0;
-        affordable = Number.isFinite(price) && price >= 0 && Number.isFinite(bank) && bank >= 0
-          && remaining - price >= bank && nativeBalances[unit] >= bank;
-        if (!affordable) break;
-        remaining -= price; Game.cookies = remaining;
-        candidate.amount++; candidate.bought++;
-        Game.CalculateGains();
-        const nextBank = this.config.isBanking ? this.getBankCookies() : 0;
-        affordable = Number.isFinite(nextBank) && nextBank >= 0 && remaining >= nextBank
-          && nativeBalances[unit] >= nextBank;
-      }
-    } finally { Game.cookies = originalCookies; this.leaveSandBox(sandbox); }
-    if (!affordable) return;
-    candidate.buy(batchUnits);
-    const units = Math.max(0, getItemOwnedCount(candidate) - initialOwned);
+    const units = buyBuildingBatch.call(this, candidate as Building, batchUnits, initialOwned);
     recordPurchaseUnits.call(this, units);
     if (units > 0) {
       this.autoBuyRateWindow.add(1, now);
@@ -485,6 +489,28 @@ export function register(this: CookiePaybackPlanner) {
   Game.registerMod(this.name, this);
 }
 
+export function clickProduct(this: CookiePaybackPlanner, what: number) {
+  const item = Game.ObjectsById[what];
+  if (!item) return;
+  const initialOwned = getItemOwnedCount(item);
+  const bulk = this.getCurrentBuyCount();
+  if (Game.buyMode === 1 && bulk > 1) {
+    const units = buyBuildingBatch.call(this, item, bulk - initialOwned % bulk, initialOwned);
+    recordPurchaseUnits.call(this, units);
+    this.uiDirty = true;
+    this.pendingSimRecalc = true;
+    this.highPriorityIds.add(getItemToken(item));
+  } else if (!item.waitingTime || Game.buyMode == -1) {
+    const beforeOwned = getItemOwnedCount(item);
+    item.buy();
+    const boughtUnits = Math.max(0, getItemOwnedCount(item) - beforeOwned);
+    recordPurchaseUnits.call(this, boughtUnits);
+    this.uiDirty = true;
+    this.pendingSimRecalc = true;
+    this.highPriorityIds.add(getItemToken(item));
+  }
+}
+
 export function init(this: CookiePaybackPlanner) {
   this.dispose({ keepReloadState: false });
   this.isDisposed = false;
@@ -550,18 +576,7 @@ export function init(this: CookiePaybackPlanner) {
   };
 
   this.originalClickProduct = Game.ClickProduct;
-  Game.ClickProduct = (what: number) => {
-    if (!Game.ObjectsById[what].waitingTime || Game.buyMode == -1) {
-      const item = Game.ObjectsById[what];
-      const beforeOwned = getItemOwnedCount(item);
-      item.buy();
-      const boughtUnits = Math.max(0, getItemOwnedCount(item) - beforeOwned);
-      recordPurchaseUnits.call(this, boughtUnits);
-      this.uiDirty = true;
-      this.pendingSimRecalc = true;
-      this.highPriorityIds.add(getItemToken(item));
-    }
-  };
+  Game.ClickProduct = clickProduct.bind(this);
 
   this.originalUpgradeClick = Game.Upgrade.prototype.click;
   this.originalUpgradeClick2 = Game.Upgrade.prototype.click2 ?? null;
