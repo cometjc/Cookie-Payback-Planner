@@ -25,13 +25,13 @@ export class SlidingRateWindow {
     this.prune(now);
   }
 
-  ratePerSec(now = Date.now()) {
+  ratePerSec(now = Date.now(), observedSince?: number) {
     this.prune(now);
     if (!this.samples.length) {
       return 0;
     }
     const totalUnits = this.samples.reduce((total, sample) => total + sample.units, 0);
-    const oldestAt = this.samples[0].at;
+    const oldestAt = observedSince ?? this.samples[0].at;
     const elapsedMs = Math.max(1000, Math.min(this.windowMs, now - oldestAt));
     return totalUnits / (elapsedMs / 1000);
   }

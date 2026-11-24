@@ -221,7 +221,11 @@ export class CookiePaybackPlanner {
   autoBuyLastBoughtAt = 0;
   autoBuyTotalIntervalMs = 0;
   rateSmoothingWindowMs = RATE_SMOOTHING_WINDOW_MS;
-  clickRateSmoothingWindowMs = 30000;
+  clickRateSmoothingWindowMs = 300000;
+  clickRatePublishIntervalMs = 30000;
+  clickObservationStartedAt = 0;
+  clickRatePublishedAt = 0;
+  measuredClicksPerSecond = 0;
   purchaseRateWindow = new SlidingRateWindow(this.rateSmoothingWindowMs);
   autoBuyRateWindow = new SlidingRateWindow(this.rateSmoothingWindowMs);
   manualClickRateWindow = new SlidingRateWindow(this.clickRateSmoothingWindowMs);

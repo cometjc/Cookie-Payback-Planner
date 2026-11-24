@@ -212,21 +212,31 @@ function estimateWaitWithTimedWindows(
 export function sampleSmoothedClickCps(this: CookiePaybackPlanner) {
   const now = Date.now();
   const cookieClicks = Number((Game as any).cookieClicks);
-  if (!Number.isFinite(cookieClicks)) {
-    return this.smoothedClickCps;
+  if (!Number.isFinite(cookieClicks) || cookieClicks < 0 || cookieClicks < this.lastCookieClicks
+    || now < this.lastClickSampleAt) {
+    this.manualClickRateWindow.reset();
+    this.measuredClicksPerSecond = 0;
+    this.smoothedClickCps = 0;
+    this.lastClickCpsRaw = 0;
+    this.lastClickSampleAt = 0;
+    if (!Number.isFinite(cookieClicks) || cookieClicks < 0) return 0;
   }
   if (this.lastClickSampleAt <= 0) {
     this.lastClickSampleAt = now;
     this.lastCookieClicks = cookieClicks;
+    this.clickObservationStartedAt = now;
+    this.clickRatePublishedAt = now;
     return this.smoothedClickCps;
   }
   const clickDelta = Math.max(0, cookieClicks - this.lastCookieClicks);
   if (clickDelta > 0) {
-    const cookiePerClick = getCurrentCookiePerClick();
-    const clickedCookies = Math.max(0, clickDelta * cookiePerClick);
-    this.manualClickRateWindow.add(clickedCookies, now);
+    this.manualClickRateWindow.add(clickDelta, now);
   }
-  this.smoothedClickCps = this.manualClickRateWindow.ratePerSec(now);
+  if (now - this.clickRatePublishedAt >= this.clickRatePublishIntervalMs) {
+    this.measuredClicksPerSecond = this.manualClickRateWindow.ratePerSec(now, this.clickObservationStartedAt);
+    this.clickRatePublishedAt = now;
+  }
+  this.smoothedClickCps = this.measuredClicksPerSecond * getCurrentCookiePerClick();
   this.lastClickCpsRaw = this.smoothedClickCps;
   this.lastClickSampleAt = now;
   this.lastCookieClicks = cookieClicks;
@@ -248,6 +258,8 @@ function getSimulationKey(this: CookiePaybackPlanner, me: Building | Upgrade) {
     Math.floor(bank),
     getCookieBucket(),
     Math.max(0, Number.isFinite(this.smoothedClickCps) ? this.smoothedClickCps : 0),
+    this.measuredClicksPerSecond,
+    getCurrentCookiePerClick(),
     getBuffSignature.call(this),
     this.config.sortGrandmapocalypse ? 1 : 0,
     this.config.sortWizardTower ? 1 : 0,
@@ -292,7 +304,9 @@ function estimateWaitWithBank(
     passiveMultNow *= window.passiveMult;
     clickMultNow *= window.clickMult;
   }
-  const currentClickCps = Math.max(0, Number.isFinite(this.smoothedClickCps) ? this.smoothedClickCps : 0);
+  const currentClickCps = this.measuredClicksPerSecond > 0
+    ? this.measuredClicksPerSecond * getCurrentCookiePerClick()
+    : Math.max(0, Number.isFinite(this.smoothedClickCps) ? this.smoothedClickCps : 0);
   const basePassiveCps = Math.max(0, cps) / Math.max(1e-6, passiveMultNow);
   const baseClickCps = currentClickCps / Math.max(1e-6, passiveMultNow * clickMultNow);
   if (this.performanceExperiment.optimized && this.performanceExperiment.variant === "compiled") {
@@ -472,12 +486,26 @@ export function updateBestCpsAcceleration(this: CookiePaybackPlanner, me: Buildi
     return;
   }
 
-  const oldCps = Game.unbuffedCps;
+  const clickRate = Math.max(0, this.measuredClicksPerSecond || 0);
+  const clickBuffMult = clickRate > 0 ? collectTimedBuffWindows.call(this).reduce(
+    (mult, window) => mult * window.clickMult, 1) : 1;
+  const income = () => {
+    if (!clickRate) return Game.unbuffedCps;
+    const currentCps = Game.cookiesPs;
+    // Ask the native click formula for unbuffed production; flat click gains must not be divided by Frenzy.
+    try {
+      Game.cookiesPs = Game.unbuffedCps;
+      const perClick = Game.mouseCps ? Game.mouseCps() : getCurrentCookiePerClick();
+      return Game.unbuffedCps + clickRate * Math.max(0, Number.isFinite(perClick) ? perClick : 0) / clickBuffMult;
+    } finally { Game.cookiesPs = currentCps; }
+  };
+  const oldIncome = income();
   const sim = this.initSimData();
   let temporaryTier: Upgrade | null = null;
   let temporaryTierBought = 0;
   const compute = () => {
-    const projected = this.performanceExperiment.productionProjectionEnabled && nativeMethods
+    // ponytail: projection models passive production only; measured clicking uses native gains until CPC projection is validated.
+    const projected = clickRate === 0 && this.performanceExperiment.productionProjectionEnabled && nativeMethods
       && this.isIgnored === isIgnored && this.initSimData === initSimData
       ? projectBuildingTrial(Game, me, this.getCurrentBuyCount(), Number(this.config.isBanking) * Number(this.config.bankingSeconds),
         (price, cookies, cps, elapsed, bank) => estimateWaitWithBank.call(this, price, cookies, cps, elapsed, bank), reason => {
@@ -499,9 +527,9 @@ export function updateBestCpsAcceleration(this: CookiePaybackPlanner, me: Buildi
           me.amount++;
           me.bought++;
           Game.CalculateGains();
-          me.BestWaitTime = sim.waitTime + sim.paidCookies / Game.unbuffedCps;
+          me.BestWaitTime = sim.waitTime + sim.paidCookies / income();
           if (me.BestWaitTime === 0) me.BestWaitTime = Infinity;
-          me.BestCpsAcceleration = (Game.unbuffedCps - oldCps) / me.BestWaitTime;
+          me.BestCpsAcceleration = (income() - oldIncome) / me.BestWaitTime;
         } else {
           const building = me as Building;
           const buyCount = this.getCurrentBuyCount();
@@ -536,8 +564,8 @@ export function updateBestCpsAcceleration(this: CookiePaybackPlanner, me: Buildi
               nextTierUnlocked = true;
               Game.CalculateGains();
             }
-            const waitTime = sim.waitTime + sim.paidCookies / Game.unbuffedCps;
-            const cpsAcceleration = (Game.unbuffedCps - oldCps) / waitTime;
+            const waitTime = sim.waitTime + sim.paidCookies / income();
+            const cpsAcceleration = (income() - oldIncome) / waitTime;
             if (cpsAcceleration > me.BestCpsAcceleration) {
               me.BestCpsAcceleration = cpsAcceleration;
               me.BestBuyToAmount = building.amount;

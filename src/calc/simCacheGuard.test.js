@@ -24,6 +24,13 @@ beforeEach(() => {
 });
 
 describe("simulation cache native-method boundary", () => {
+  it('keeps native click gains when passive-only projection is enabled', () => {
+    const {p, me} = fixture(); p.measuredClicksPerSecond = 4;
+    p.performanceExperiment.buildingCpsCacheEnabled = false;
+    p.performanceExperiment.productionProjectionEnabled = true;
+    p.updateBestCpsAcceleration(me);
+    expect(projection).not.toHaveBeenCalled(); expect(game.CalculateGains.mock.calls.length).toBeGreaterThan(1);
+  });
   it.each([10, 100])('simulates the next multiple for bulk %s and restores ownership', bulk => {
     const {p, me} = fixture(); me.amount = me.bought = 123;
     game.buyBulk = bulk; game.unbuffedCps = 1230; game.cookies = 1e9;

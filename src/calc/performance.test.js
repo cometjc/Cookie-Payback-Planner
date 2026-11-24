@@ -243,6 +243,7 @@ describe("refresh-scoped performance models", () => {
     p.lastComputedAtByItem.set("old", 1);
     p.refreshDurationsMs.push(10);
     p.smoothedClickCps = 100;
+    p.measuredClicksPerSecond = 4;
     p.performanceExperiment.setVariant("search");
     expect(p.config.strategyAlgorithm).toBe("astar");
     expect(p.strategyState.scoreByItem.size).toBe(0);
@@ -250,6 +251,7 @@ describe("refresh-scoped performance models", () => {
     expect(p.lastComputedAtByItem.size).toBe(0);
     expect(p.refreshDurationsMs).toEqual([]);
     expect(p.smoothedClickCps).toBe(0);
+    expect(p.measuredClicksPerSecond).toBe(0);
     p.performanceExperiment.setVariant("compiled");
     expect(p.config.strategyAlgorithm).toBe("beam");
     p.performanceExperiment.restore();

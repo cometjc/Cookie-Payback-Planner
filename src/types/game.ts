@@ -80,6 +80,7 @@ export interface Game {
   storedCps: number;
   unbuffedCps: number;
   computedMouseCps?: number;
+  mouseCps?: () => number;
   buffs?: Record<string, Buff>;
   fps?: number;
   clickStr: string;

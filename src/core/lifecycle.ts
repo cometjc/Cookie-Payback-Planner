@@ -160,6 +160,9 @@ function resetPlannerStateForAscension(this: CookiePaybackPlanner) {
   this.purchaseRateWindow.reset();
   this.autoBuyRateWindow.reset();
   this.manualClickRateWindow.reset();
+  this.measuredClicksPerSecond = 0;
+  this.clickObservationStartedAt = 0;
+  this.clickRatePublishedAt = 0;
   this.smoothedClickCps = 0;
   this.lastClickCpsRaw = 0;
   this.lastClickSampleAt = 0;
@@ -623,6 +626,9 @@ export function init(this: CookiePaybackPlanner) {
   this.purchaseRateWindow.reset();
   this.autoBuyRateWindow.reset();
   this.manualClickRateWindow.reset();
+  this.measuredClicksPerSecond = 0;
+  this.clickObservationStartedAt = 0;
+  this.clickRatePublishedAt = 0;
   this.smoothedClickCps = 0;
   this.lastClickCpsRaw = 0;
   this.lastClickSampleAt = 0;

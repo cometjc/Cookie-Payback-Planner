@@ -79,6 +79,7 @@ export class PerformanceExperiment {
     p.adaptiveBudget = 12; p.tickCount = 0; p.lastUiRefreshAt = 0;
     p.purchaseRateWindow.reset(); p.autoBuyRateWindow.reset(); p.manualClickRateWindow.reset();
     p.smoothedClickCps = 0; p.lastClickCpsRaw = 0; p.lastClickSampleAt = 0;
+    p.measuredClicksPerSecond = 0; p.clickObservationStartedAt = 0; p.clickRatePublishedAt = 0;
     p.strategyClickBucket = 0; p.strategyClickBucketLastUpdatedAt = 0;
     p.autoBuyBestCandidate = null; p.autoBuyBestCandidateToken = ""; p.autoBuyBestCandidateAt = 0; p.autoBuyTopCandidates = [];
     p.uiDirty = true; p.pendingSimRecalc = true;
