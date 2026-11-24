@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Apply the full x10/x100 ownership target and bank checks to manual building clicks. Show the wait for the remaining batch rather than one building.
 - Stop auto-buy during ascension and reincarnation. Check the post-upgrade bank reserve before spending.
 - Keep flat and CpS-dependent click income distinct when estimating waits across timed buff expiry.
-- Use native buttons with accessible toggle state in the options.
+- Preserve the game's native anchor button styles in the options, with keyboard activation and accessible toggle state.
 
 ## [2053.01] - 2026-11-23
 ### Fix

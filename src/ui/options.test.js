@@ -1,8 +1,23 @@
 import {afterEach, expect, it, vi} from "vitest";
 const {game} = vi.hoisted(() => ({game:{}}));
-vi.mock("../core/globals", () => ({Game:game,ensureCCSE:()=>globalThis.CCSE}));
-import {addOptionsMenu, installOptionsFocusGuard} from "./options";
+vi.mock("../core/globals", () => ({Game:game,ensureCCSE:()=>globalThis.CCSE,PlaySound:vi.fn()}));
+import {addOptionsMenu, installOptionsFocusGuard, toggleButton, updateButtonState} from "./options";
 afterEach(() => vi.unstubAllGlobals());
+it("uses the game's anchor styles while retaining toggle state and keyboard activation", () => {
+  const handlers={}, attributes={}, classes=new Set();
+  vi.stubGlobal("document",{createElement:tag=>({tagName:tag,style:{},
+    classList:{add(...names){names.forEach(name=>classes.add(name));},toggle:vi.fn()},
+    setAttribute(key,value){attributes[key]=value;},addEventListener(type,handler){handlers[type]=handler;},
+    click(){handlers.click();}})});
+  const p={config:{autoBuy:false},getButtonID:key=>key,updateButtonState,markConfigDirty:vi.fn()};
+  const button=toggleButton.call(p,"autoBuy","Auto buy");
+  expect(button.tagName).toBe("a"); expect(classes.has("option")).toBe(true);
+  expect(attributes.role).toBe("button"); expect(button.tabIndex).toBe(0); expect(attributes["aria-pressed"]).toBe("false");
+  handlers.keydown({key:"Enter",preventDefault:vi.fn()}); expect(p.config.autoBuy).toBe(true);
+  handlers.keydown({key:" ",preventDefault:vi.fn()}); expect(p.config.autoBuy).toBe(true);
+  handlers.keyup({key:" ",preventDefault:vi.fn()}); expect(p.config.autoBuy).toBe(false);
+  expect(attributes["aria-pressed"]).toBe("false"); expect(p.markConfigDirty).toHaveBeenCalledTimes(2);
+});
 it("renders the options without a Strategy engine section or search inputs", () => {
   const created=[];
   vi.stubGlobal("document",{createElement(tag) {

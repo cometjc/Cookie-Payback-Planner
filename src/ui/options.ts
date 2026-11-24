@@ -26,12 +26,25 @@ export function getButtonID(this: CookiePaybackPlanner, config: string) {
   return `CookieProfitPredictor_${config}`;
 }
 
+function createOptionButton() {
+  const button = document.createElement("a");
+  button.classList.add("smallFancyButton", "prefButton", "option");
+  button.setAttribute("role", "button");
+  button.tabIndex = 0;
+  button.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") event.preventDefault();
+    if (event.key === "Enter") button.click();
+  });
+  button.addEventListener("keyup", event => {
+    if (event.key === " ") { event.preventDefault(); button.click(); }
+  });
+  return button;
+}
+
 export function toggleButton(this: CookiePaybackPlanner, config: string, text: string) {
   const name = this.getButtonID(config);
-  const button = document.createElement("button");
-  button.type = "button";
+  const button = createOptionButton();
   button.id = name;
-  button.classList.add("smallFancyButton", "prefButton", "option");
   this.updateButtonState(config, text, button);
   button.addEventListener("click", () => {
     (this.config as any)[config] = !(this.config as any)[config];
@@ -86,10 +99,8 @@ export function autoBuyDiv(this: CookiePaybackPlanner) {
   autoBuyHint.textContent = "Auto-buy confirms the One mind warning only when buying that upgrade. Golden cookie upgrades (Lucky day, Serendipity, Get lucky) are bought when affordable, keeping your bank reserve and respecting vaulted upgrades. Click upgrades use your observed click rate over the past 5 minutes, updated every 30 seconds; their value uses current click income.";
   autoBuyDiv.appendChild(autoBuyHint);
   autoBuyDiv.appendChild(this.toggleButton("enablePerfProfiler", "Enable perf profiler logs"));
-  const button = document.createElement("button");
+  const button = createOptionButton();
   button.id = this.getButtonID("experimentalBatch");
-  button.type = "button";
-  button.classList.add("smallFancyButton", "prefButton", "option");
   button.textContent = "Experimental bulk100 acceleration";
   const hint = document.createElement("p");
   hint.id = this.getButtonID("experimentalBatchHint");
