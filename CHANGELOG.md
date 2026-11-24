@@ -3,6 +3,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+### Add
+- Auto-buy Lucky day, Serendipity and Get lucky when affordable, preserving the bank reserve and vaulted upgrades. The new golden cookie upgrade option defaults to on.
+- Value click upgrades from observed clicks over the past five minutes. Publish the click rate every 30 seconds to reduce ranking changes.
+- Confirm the native One mind warning only during that auto-buy call. Keep unrelated prompts manual; explain this behavior in the options.
+### Fix
+- Stop auto-buy during ascension and reincarnation. Check the post-upgrade bank reserve before spending.
+- Keep flat and CpS-dependent click income distinct when estimating waits across timed buff expiry.
+- Use native buttons with accessible toggle state in the options.
+
 ## [2053.01] - 2026-11-23
 ### Fix
 - Validate deferred-gains native bulk prices against each step's bank reserve before buying; projected building trials also fill the next ownership multiple.

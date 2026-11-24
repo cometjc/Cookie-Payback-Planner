@@ -195,3 +195,4 @@ console.log(JSON.stringify({sha256: createHash('sha256').update(source).digest('
   version: context.Game.version, buildings: context.Game.ObjectsById.length,
   upgrades: Object.keys(context.Game.Upgrades).length, baseCps: base,
   upgradedCps: base * 2, pantheon, survey, refreshBoundary, scope: 'Partial initialization; native gains and upgrade smoke only'}));
+export {context};

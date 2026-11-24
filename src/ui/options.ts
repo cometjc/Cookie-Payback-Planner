@@ -7,7 +7,8 @@ export function getButtonID(this: CookiePaybackPlanner, config: string) {
 
 export function toggleButton(this: CookiePaybackPlanner, config: string, text: string) {
   const name = this.getButtonID(config);
-  const button = document.createElement("a");
+  const button = document.createElement("button");
+  button.type = "button";
   button.id = name;
   button.classList.add("smallFancyButton", "prefButton", "option");
   this.updateButtonState(config, text, button);
@@ -22,6 +23,7 @@ export function toggleButton(this: CookiePaybackPlanner, config: string, text: s
 
 export function updateButtonState(this: CookiePaybackPlanner, config: string, text: string, button: HTMLElement) {
   const value = (this.config as any)[config];
+  button.setAttribute("aria-pressed", String(value));
   button.classList.toggle("off", !value);
   button.textContent = `${text} ${value ? "On" : "Off"}`;
   const sort_dependent_configs = ["sortGrandmapocalypse", "sortWizardTower"];
