@@ -83,7 +83,7 @@ describe("refresh-scoped performance models", () => {
   it("does not replace unchanged cached building labels", () => {
     const p = new CookiePaybackPlanner();
     let label = "same label";
-    const span = { get textContent() { return label; }, set textContent(value) { label = value; }, style: { removeProperty: vi.fn() } };
+    const span = { get textContent() { return label; }, set textContent(value) { label = value; }, style: { removeProperty: vi.fn(), setProperty: vi.fn() } };
     const write = vi.spyOn(span, "textContent", "set");
     vi.stubGlobal("document", { getElementById: id => { expect(id).toBe("productAcc0"); return span; } });
     game.ObjectsById = [{ id: 0, type: "building", l: { classList: { contains: () => false }, style: { removeProperty: vi.fn() } } }];

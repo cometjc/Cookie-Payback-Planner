@@ -28,16 +28,18 @@ export function colorSpanInRainbow(this: CookiePaybackPlanner, span: HTMLSpanEle
   }
 }
 
-function outline(edge = "#222") {
-  return `-1px 0 ${edge}, 1px 0 ${edge}, 0 -1px ${edge}, 0 1px ${edge}, 0 1px 3px #000`;
+function outline(span: HTMLElement, edge = "#222") {
+  // The game's .noFancy * rule clears normal text shadows.
+  const shadow = `-1px 0 ${edge}, 1px 0 ${edge}, 0 -1px ${edge}, 0 1px ${edge}, -1px -1px ${edge}, 1px -1px ${edge}, -1px 1px ${edge}, 1px 1px ${edge}`;
+  span.style.setProperty("text-shadow", shadow, "important");
 }
 
 export function colorSpanByValue(this: CookiePaybackPlanner, span: HTMLSpanElement, value: number, color?: string) {
   try {
     const fill = color ?? this.colorRender(value);
     span.style.color = fill;
-    const edge = chroma.mix(fill, "#000", 0.78, "rgb").hex();
-    span.style.textShadow = outline(edge);
+    const edge = fill === "#fff" ? "#222" : chroma.mix(fill, "#000", 0.78, "rgb").hex();
+    outline(span, edge);
   } catch {
     // ignore invalid colors
   }
@@ -112,7 +114,7 @@ function ensureStoreQuickAutoBuyControls(this: CookiePaybackPlanner) {
 
     const quickButton = document.createElement("a");
     quickButton.id = "cppStoreQuickAutoBuyButton";
-    quickButton.style.textShadow = outline();
+    outline(quickButton);
     quickButton.classList.add("smallFancyButton", "prefButton", "option");
     quickButton.addEventListener("click", () => {
       this.config.autoBuy = !this.config.autoBuy;
@@ -124,7 +126,7 @@ function ensureStoreQuickAutoBuyControls(this: CookiePaybackPlanner) {
 
     const speedLabel = document.createElement("span");
     speedLabel.id = "cppStoreQuickAutoBuySpeed";
-    speedLabel.style.textShadow = outline();
+    outline(speedLabel);
     speedLabel.style.opacity = "0.9";
     speedLabel.style.fontSize = "12px";
     root.appendChild(speedLabel);
@@ -147,10 +149,11 @@ function createUpgradeLabel(parent: HTMLElement, id: number) {
   span.id = "upgradeAcc" + id;
   Object.assign(span.style, {
     position: "absolute", bottom: "2px", left: "50%", zIndex: "20", pointerEvents: "none",
-    fontWeight: "bolder", fontSize: "0.7em", textShadow: outline(), textAlign: "center",
+    fontWeight: "bolder", fontSize: "0.7em", textAlign: "center",
     whiteSpace: "nowrap", width: "max-content", transformOrigin: "center bottom",
     transform: "translateX(-50%) scaleY(1.4)",
   });
+  outline(span);
   parent.appendChild(span);
   // Measure only on size changes, outside the purchase loop. Explicit <br> keeps the timer separate.
   if (typeof ResizeObserver !== "undefined") {
@@ -189,7 +192,7 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
 
     let nextText = me.waitingTime || "";
     let nextColorMode: "rainbow" | "solid" = "solid";
-    let nextColorValue = "";
+    let nextColorValue = "#fff";
     if (metric && metric.score !== 0) {
       const label = `${formatOrdinalRank(metric.rankOrder)} ${metric.normalizedPercent.toFixed(0)}%`;
       nextText = me.waitingTime ? `${me.waitingTime}<br>${label}` : label;
@@ -244,7 +247,7 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
 
     let nextText = me.waitingTime ? `⏳${me.waitingTime}` : "";
     let nextColorMode: "rainbow" | "solid" = "solid";
-    let nextColorValue = "";
+    let nextColorValue = "#fff";
     if (metric && metric.score !== 0) {
       const labelParts: string[] = [];
       labelParts.push(`${ratingEmoji(metric.rankPercentile, metric.normalizedPercent)} ${formatOrdinalRank(metric.rankOrder)}`);
@@ -427,7 +430,7 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       colorSpanByValue.call(this, span, 0, cached.colorValue);
     } else {
       span.style.removeProperty("color");
-      span.style.textShadow = outline();
+      outline(span);
     }
   }
 
@@ -457,7 +460,7 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       colorSpanByValue.call(this, span, 0, cached.colorValue);
     } else {
       span.style.removeProperty("color");
-      span.style.textShadow = outline();
+      outline(span);
     }
   }
 }
