@@ -1,5 +1,33 @@
 import { describe, expect, it, vi } from "vitest";
 import { tick } from "./lifecycle";
+import { CookiePaybackPlanner } from "./predictor";
+
+const game = vi.hoisted(() => ({}));
+vi.mock("./globals", () => ({ Game: game }));
+
+it("keeps store state during item loss but resets on a new run without prestige", () => {
+  vi.stubGlobal("document", { querySelector: () => null });
+  try {
+    Object.assign(game, { startDate: 100, resets: 0, buyMode: 1,
+      UpgradesById: [{ bought: 1 }], ObjectsById: [{ amount: 10 }] });
+    const p = new CookiePaybackPlanner();
+    p.checkUpdateUI();
+    p.notationCache.set("upgrade:2", {text:"2nd"});
+    p.lastSortedBuildingTokens = ["building:1", "building:0"];
+    p.autoBuyBestCandidate = game.ObjectsById[0];
+    game.UpgradesById[0].bought = 0;
+    game.ObjectsById[0].amount--;
+    p.checkUpdateUI();
+    expect(p.notationCache.size).toBe(1);
+    expect(p.lastSortedBuildingTokens).toHaveLength(2);
+    expect(p.autoBuyBestCandidate).toBe(game.ObjectsById[0]);
+    game.startDate++;
+    p.checkUpdateUI();
+    expect(p.notationCache.size).toBe(0);
+    expect(p.lastSortedBuildingTokens).toEqual([]);
+    expect(p.autoBuyBestCandidate).toBeNull();
+  } finally { vi.unstubAllGlobals(); }
+});
 
 describe("incremental refresh scheduling", () => {
   it("retains only the latest 120 refresh durations during long sessions", () => {

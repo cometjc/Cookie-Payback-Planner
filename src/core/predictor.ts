@@ -199,8 +199,7 @@ export class CookiePaybackPlanner {
   lastObservedBuyBulk = 1;
   lastObservedBuffSignature = "";
   lastObservedAscendCount = 0;
-  lastObservedBoughtUpgradeCount = 0;
-  lastObservedBuildingAmount = 0;
+  lastObservedRunStart?: number;
   autoBuyLogicHook: (() => void) | null = null;
   autoBuyLogicTickCounter = 0;
   autoBuyTicksPerAttempt = 10;

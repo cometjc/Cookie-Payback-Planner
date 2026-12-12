@@ -113,36 +113,6 @@ function getCurrentAscendCount() {
   return Math.floor(raw);
 }
 
-function getCollectionValues(collection: any): any[] {
-  if (!collection) {
-    return [];
-  }
-  if (Array.isArray(collection)) {
-    return collection;
-  }
-  if (typeof collection.length === "number") {
-    const values: any[] = [];
-    for (let i = 0; i < collection.length; i++) {
-      const value = collection[i];
-      if (value !== undefined) {
-        values.push(value);
-      }
-    }
-    return values;
-  }
-  return Object.values(collection);
-}
-
-function getCurrentBoughtUpgradeCount() {
-  const upgrades = getCollectionValues(Game.UpgradesById);
-  return upgrades.reduce((total, upgrade) => total + Math.max(0, Number(upgrade?.bought || 0)), 0);
-}
-
-function getCurrentBuildingAmount() {
-  const buildings = getCollectionValues(Game.ObjectsById);
-  return buildings.reduce((total, building) => total + Math.max(0, Number(building?.amount || 0)), 0);
-}
-
 function resetPlannerStateForAscension(this: CookiePaybackPlanner) {
   this.simCache.clear();
   this.notationCache.clear();
@@ -176,21 +146,14 @@ function resetPlannerStateForAscension(this: CookiePaybackPlanner) {
 
 function maybeHandleAscensionReset(this: CookiePaybackPlanner) {
   const currentAscendCount = getCurrentAscendCount();
-  const currentBoughtUpgradeCount = getCurrentBoughtUpgradeCount();
-  const currentBuildingAmount = getCurrentBuildingAmount();
-  const ascendCounterIncreased = currentAscendCount > this.lastObservedAscendCount;
-  const progressRegressedWithoutSellMode =
-    Game.buyMode !== -1 &&
-    currentAscendCount === this.lastObservedAscendCount &&
-    (currentBoughtUpgradeCount < this.lastObservedBoughtUpgradeCount ||
-      currentBuildingAmount < this.lastObservedBuildingAmount) &&
-    (this.lastObservedBoughtUpgradeCount > 0 || this.lastObservedBuildingAmount > 0);
-  if (ascendCounterIncreased || progressRegressedWithoutSellMode) {
+  // A run can restart without earning prestige; ownership can drop mid-run.
+  const start = Game.startDate;
+  const changedRun = start !== undefined && this.lastObservedRunStart !== undefined && start !== this.lastObservedRunStart;
+  if (currentAscendCount !== this.lastObservedAscendCount || changedRun) {
     resetPlannerStateForAscension.call(this);
   }
   this.lastObservedAscendCount = currentAscendCount;
-  this.lastObservedBoughtUpgradeCount = currentBoughtUpgradeCount;
-  this.lastObservedBuildingAmount = currentBuildingAmount;
+  this.lastObservedRunStart = start;
 }
 
 export function recordPurchaseUnits(this: CookiePaybackPlanner, units: number) {
@@ -625,8 +588,7 @@ export function init(this: CookiePaybackPlanner) {
     Game.globalCpsMult * 1000
   )}`;
   this.lastObservedAscendCount = getCurrentAscendCount();
-  this.lastObservedBoughtUpgradeCount = getCurrentBoughtUpgradeCount();
-  this.lastObservedBuildingAmount = getCurrentBuildingAmount();
+  this.lastObservedRunStart = Game.startDate;
   this.lastMetricsLogAt = 0;
   this.autoBuyLogicTickCounter = 0;
   this.autoBuyAwaitingFreshBestDeal = false;

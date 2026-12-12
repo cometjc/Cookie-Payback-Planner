@@ -74,6 +74,7 @@ export interface Game {
   buyMode: number;
   buyBulk?: number | string;
   resets?: number;
+  startDate?: number;
   cookies: number;
   cookieClicks?: number;
   cookiesPs: number;
