@@ -67,7 +67,9 @@ const purchases = ['Lucky day', 'Serendipity', 'Get lucky',
 for (const name of purchases) {
   const upgrade = game.Upgrades[name]; upgrade.unlocked = 1;
   game.UpgradesInStore = [game.Upgrades['Chocolate egg'], upgrade]; game.cookies = 1e40;
-  p.autoBuyBestCandidate = name === 'One mind' ? upgrade : null;
+  p.simBudgetRemaining = 2;
+  p.updateBestCpsAcceleration(upgrade);
+  p.autoBuyBestCandidate = upgrade.BestCpsAcceleration > 0 ? upgrade : null;
   p.autoBuyBestCandidateAt = Date.now();
   context.tryAutoBuy();
   assert.equal(game.Upgrades['Chocolate egg'].bought, 0);

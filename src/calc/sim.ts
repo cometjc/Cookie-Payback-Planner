@@ -509,6 +509,7 @@ export function updateBestCpsAcceleration(this: CookiePaybackPlanner, me: Buildi
   const income = () => Game.unbuffedCps + (clickRate ? getNativeClickIncome(clickRate, Game.unbuffedCps, clickBuffMult) : 0);
   const oldIncome = income();
   const sim = this.initSimData();
+  let unranked = false;
   let temporaryTier: Upgrade | null = null;
   let temporaryTierBought = 0;
   const compute = () => {
@@ -537,7 +538,9 @@ export function updateBestCpsAcceleration(this: CookiePaybackPlanner, me: Buildi
           Game.CalculateGains();
           me.BestWaitTime = sim.waitTime + sim.paidCookies / income();
           if (me.BestWaitTime === 0) me.BestWaitTime = Infinity;
-          me.BestCpsAcceleration = (income() - oldIncome) / me.BestWaitTime;
+          const gain = income() - oldIncome;
+          unranked = gain === 0;
+          me.BestCpsAcceleration = gain / me.BestWaitTime;
         } else {
           const building = me as Building;
           const buyCount = this.getCurrentBuyCount();
@@ -590,6 +593,7 @@ export function updateBestCpsAcceleration(this: CookiePaybackPlanner, me: Buildi
     }
     this.simCache.set(cacheKey, {
       key: simKey,
+      ...(unranked && { unranked }),
       bestCpsAcceleration: me.BestCpsAcceleration,
       bestBuyToAmount: me.BestBuyToAmount,
       bestWaitTime: me.BestWaitTime,

@@ -14,6 +14,7 @@ function fixture(name = "Lucky day") {
     })};
   game.UpgradesInStore = [item]; game.UpgradesById = [null, item];
   const p = {config: {autoBuy: true, autoBuyLuck: true, isBanking: true},
+    simCache: new Map([["upgrade:1", {unranked:true}]]), strategyState:{scoreByItem:new Map()},
     autoBuyBestCandidate: null, autoBuyBestCandidateAt: Date.now(), autoBuyCandidateMaxAgeMs: 10000,
     estimateWaitSeconds: () => 0, getBankCookies: () => 60, getCurrentBuyCount: () => 1,
     isIgnored: u => !!u.isVaulted?.(), highPriorityIds: new Set(),
@@ -27,7 +28,7 @@ beforeEach(() => Object.assign(game, {cookies: 100, buyMode: 1, promptOn: 0,
   OnAscend: 0, AscendTimer: 0, ReincarnateTimer: 0,
   unbuffedCps: 10, Prompt: vi.fn(), CalculateGains() {}}));
 
-it.each(["Lucky day", "Serendipity", "Get lucky"])("buys affordable %s without an ROI candidate", name => {
+it.each(["Lucky day", "Serendipity", "Get lucky", "Future drop"])("buys affordable %s without an ROI candidate", name => {
   const {p, item} = fixture(name); tryAutoBuyFromMainLoop.call(p);
   expect(item.bought).toBe(1); expect(game.cookies).toBe(60);
 });
@@ -67,4 +68,14 @@ it("preflights the post-upgrade reserve without spending", () => {
   const {p, item} = fixture(); p.getBankCookies = () => item.bought ? 80 : 60;
   tryAutoBuyFromMainLoop.call(p);
   expect(item.buy).not.toHaveBeenCalled(); expect(item.bought).toBe(0); expect(game.cookies).toBe(100);
+});
+
+it.each(["pending", "ranked", "scored", "toggle", "Chocolate egg"])("does not prioritize %s", reason => {
+  const {p,item} = fixture(reason);
+  if (reason === "pending") p.highPriorityIds.add("upgrade:1");
+  if (reason === "ranked") p.simCache.clear();
+  if (reason === "scored") p.strategyState.scoreByItem.set("upgrade:1", 1);
+  if (reason === "toggle") item.pool = "toggle";
+  tryAutoBuyFromMainLoop.call(p);
+  expect(item.buy).not.toHaveBeenCalled();
 });

@@ -161,7 +161,7 @@ export class CookiePaybackPlanner {
   maxStalenessMs = 1000;
   highPriorityIds = new Set<string>();
   lastComputedAtByItem = new Map<string, number>();
-  simCache = new Map<string, { key: string; bestCpsAcceleration: number; bestBuyToAmount: number; bestWaitTime: number }>();
+  simCache = new Map<string, { key: string; unranked?: boolean; bestCpsAcceleration: number; bestBuyToAmount: number; bestWaitTime: number }>();
   notationCache = new Map<string, { text: string; colorMode: "rainbow" | "solid"; colorValue: string; opacity: string }>();
   profilerWindowStartedAt = 0;
   profilerCallCount = 0;

@@ -299,16 +299,6 @@ function buyBuildingBatch(this: CookiePaybackPlanner, candidate: Building, batch
   return Math.max(0, getItemOwnedCount(candidate) - initialOwned);
 }
 
-const utilityUpgrades = new Set([
-  "Lucky day", "Serendipity", "Get lucky", "A festive hat", "A crumbly egg",
-  "Dragon scale", "Dragon claw", "Dragon fang", "Dragon teddy bear",
-  "Reindeer baking grounds", "Weighted sleighs", "Ho ho ho-flavored frosting",
-  "Season savings", "Toy workshop", "Santa's bottomless bag", "Santa's dominion",
-  "Golden goose egg", "Faberge egg", "Wrinklerspawn", "Omelette", "Century egg",
-  "Green yeast digestives", "Fern tea", "Ichor syrup", "Fortune #100", "Fortune #102",
-  "Sacrificial rolling pins",
-]);
-
 export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
   if (!this.config.autoBuy || Game.promptOn || Game.OnAscend || Game.AscendTimer || Game.ReincarnateTimer) {
     return;
@@ -319,9 +309,13 @@ export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
     return;
   }
   const now = Date.now();
-  const utility = this.config.autoBuyLuck && Game.UpgradesInStore?.find(upgrade =>
-    utilityUpgrades.has(upgrade.name)
-    && isCandidateStillValid.call(this, upgrade, now, false));
+  const utility = this.config.autoBuyLuck && Game.UpgradesInStore?.find(upgrade => {
+    if (upgrade.name === "Chocolate egg" || ["toggle", "prestige", "debug", "unused"].includes(upgrade.pool)) return false;
+    const token = getItemToken(upgrade);
+    return this.simCache.get(token)?.unranked && !this.highPriorityIds.has(token)
+      && (this.strategyState.scoreByItem.get(token) ?? 0) === 0
+      && isCandidateStillValid.call(this, upgrade, now, false);
+  });
   const candidate = utility || this.autoBuyBestCandidate;
   if (!candidate || !isCandidateStillValid.call(this, candidate, now, !utility)) {
     this.autoBuySkipUnavailableCount++;

@@ -104,7 +104,7 @@ export function autoBuyDiv(this: CookiePaybackPlanner) {
   autoBuyDiv.appendChild(this.toggleButton("autoBuy", "Auto buy best deal"));
   autoBuyDiv.appendChild(this.toggleButton("autoBuyLuck", "Auto buy special upgrades"));
   const autoBuyHint = document.createElement("p");
-  autoBuyHint.textContent = "Auto-buy confirms the One mind warning only when buying that upgrade. Selected golden cookie, dragon, Santa, reindeer, Easter, garden, fortune and pledge-duration upgrades take priority when affordable, keeping your bank reserve and respecting vaulted upgrades. Chocolate egg is excluded from priority. Click upgrades use your observed click rate over the past 5 minutes, updated every 30 seconds; their value uses current click income.";
+  autoBuyHint.textContent = "Auto-buy confirms the One mind warning only when buying that upgrade. Unranked upgrades with no immediate income change take priority when affordable, keeping your bank reserve and respecting vaulted upgrades. Chocolate egg is excluded from priority. Click upgrades use your observed click rate over the past 5 minutes, updated every 30 seconds; their value uses current click income.";
   autoBuyDiv.appendChild(autoBuyHint);
   autoBuyDiv.appendChild(this.toggleButton("enablePerfProfiler", "Enable perf profiler logs"));
   const button = this.toggleButton("experimentalBatch", "Experimental bulk100 acceleration");
