@@ -42,6 +42,7 @@ npm run build
 - 型別檢查使用 TypeScript，測試使用 Vitest；設定分別見 `tsconfig.json` 與 `vitest.config.ts`。
 - 完成回報須列出實際執行的檢查與限制。尚未執行或失敗的檢查不得標為通過。
 - `npm run deploy` 會建置並寫入遊戲模組目錄；執行前核對實際目標路徑與本次授權。
+- 每版模組修正驗證通過後，同步建置產物至本機 `D:\SteamLibrary\steamapps\common\Cookie Clicker\resources\app\mods\workshop\BestDealHelper`。先核對模組 ID、備份舊檔，更新部署清單並比對 SHA-256。保留工坊中繼資料；本機同步不含公開發布。
 
 ## 遊戲程序與效能量測
 
