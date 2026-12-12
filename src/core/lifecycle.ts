@@ -299,6 +299,12 @@ function buyBuildingBatch(this: CookiePaybackPlanner, candidate: Building, batch
   return Math.max(0, getItemOwnedCount(candidate) - initialOwned);
 }
 
+const utilityUpgrades = new Set([
+  "Lucky day", "Serendipity", "Get lucky", "A festive hat", "A crumbly egg",
+  "Dragon scale", "Dragon claw", "Dragon fang", "Dragon teddy bear",
+  "Reindeer baking grounds", "Weighted sleighs", "Ho ho ho-flavored frosting",
+]);
+
 export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
   if (!this.config.autoBuy || Game.promptOn || Game.OnAscend || Game.AscendTimer || Game.ReincarnateTimer) {
     return;
@@ -310,7 +316,7 @@ export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
   }
   const now = Date.now();
   const utility = this.config.autoBuyLuck && Game.UpgradesInStore?.find(upgrade =>
-    ["Lucky day", "Serendipity", "Get lucky"].includes(upgrade.name)
+    utilityUpgrades.has(upgrade.name)
     && isCandidateStillValid.call(this, upgrade, now, false));
   const candidate = utility || this.autoBuyBestCandidate;
   if (!candidate || !isCandidateStillValid.call(this, candidate, now, !utility)) {

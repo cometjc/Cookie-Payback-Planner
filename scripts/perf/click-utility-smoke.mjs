@@ -56,7 +56,11 @@ const firstSecondIncome = game.cookiesPs + 4 * game.computedMouseCps;
 assert(Math.abs(p.estimateWaitSeconds(firstSecondIncome + 2 * steadyIncome, 0, game.unbuffedCps) - 3) < 1e-10);
 game.buffs = {}; game.CalculateGains();
 p.config.autoBuyLuck = true; p.config.isBanking = true; p.config.bankingSeconds = 10;
-for (const name of ['Lucky day', 'Serendipity', 'Get lucky', 'One mind']) {
+const purchases = ['Lucky day', 'Serendipity', 'Get lucky',
+  'A festive hat', 'A crumbly egg', 'Dragon scale',
+  'Dragon claw', 'Dragon fang', 'Dragon teddy bear',
+  'Reindeer baking grounds', 'Weighted sleighs', 'Ho ho ho-flavored frosting', 'One mind'];
+for (const name of purchases) {
   const upgrade = game.Upgrades[name]; upgrade.unlocked = 1;
   game.UpgradesInStore = [upgrade]; game.cookies = 1e40;
   p.autoBuyBestCandidate = name === 'One mind' ? upgrade : null;
@@ -67,5 +71,5 @@ for (const name of ['Lucky day', 'Serendipity', 'Get lucky', 'One mind']) {
 }
 assert.equal(prompts, 0); assert.equal(game.elderWrath, 1);
 console.log(JSON.stringify({version: game.version, nativeClickCases: checked,
-  nativePurchases: 5, buffExpiryWaitCases: 1, unwantedPrompts: prompts,
+  nativePurchases: purchases.length + 1, buffExpiryWaitCases: 1, unwantedPrompts: prompts,
   scope: 'Synthetic core only; no live UI or other mods'}));
