@@ -59,13 +59,18 @@ p.config.autoBuyLuck = true; p.config.isBanking = true; p.config.bankingSeconds 
 const purchases = ['Lucky day', 'Serendipity', 'Get lucky',
   'A festive hat', 'A crumbly egg', 'Dragon scale',
   'Dragon claw', 'Dragon fang', 'Dragon teddy bear',
-  'Reindeer baking grounds', 'Weighted sleighs', 'Ho ho ho-flavored frosting', 'One mind'];
+  'Reindeer baking grounds', 'Weighted sleighs', 'Ho ho ho-flavored frosting',
+  'Season savings', 'Toy workshop', "Santa's bottomless bag", "Santa's dominion",
+  'Golden goose egg', 'Faberge egg', 'Wrinklerspawn', 'Omelette', 'Century egg',
+  'Green yeast digestives', 'Fern tea', 'Ichor syrup', 'Fortune #100', 'Fortune #102',
+  'Sacrificial rolling pins', 'One mind'];
 for (const name of purchases) {
   const upgrade = game.Upgrades[name]; upgrade.unlocked = 1;
-  game.UpgradesInStore = [upgrade]; game.cookies = 1e40;
+  game.UpgradesInStore = [game.Upgrades['Chocolate egg'], upgrade]; game.cookies = 1e40;
   p.autoBuyBestCandidate = name === 'One mind' ? upgrade : null;
   p.autoBuyBestCandidateAt = Date.now();
   context.tryAutoBuy();
+  assert.equal(game.Upgrades['Chocolate egg'].bought, 0);
   assert.equal(upgrade.bought, 1, name); assert.equal(game.Prompt, prompt);
   game.CalculateGains(); assert(game.cookies >= p.getBankCookies());
 }

@@ -303,6 +303,10 @@ const utilityUpgrades = new Set([
   "Lucky day", "Serendipity", "Get lucky", "A festive hat", "A crumbly egg",
   "Dragon scale", "Dragon claw", "Dragon fang", "Dragon teddy bear",
   "Reindeer baking grounds", "Weighted sleighs", "Ho ho ho-flavored frosting",
+  "Season savings", "Toy workshop", "Santa's bottomless bag", "Santa's dominion",
+  "Golden goose egg", "Faberge egg", "Wrinklerspawn", "Omelette", "Century egg",
+  "Green yeast digestives", "Fern tea", "Ichor syrup", "Fortune #100", "Fortune #102",
+  "Sacrificial rolling pins",
 ]);
 
 export function tryAutoBuyFromMainLoop(this: CookiePaybackPlanner) {
