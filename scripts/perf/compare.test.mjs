@@ -8,6 +8,7 @@ import { runComparison, assessQuality, ensureVisible, measurementValidity, readi
 import { hash } from './report.mjs';
 
 async function fixture(t, changes = {}) {
+  t.mock.method(console, 'log', () => {});
   const output = await mkdtemp(path.join(os.tmpdir(), 'cpp-compare-test-'));
   t.after(() => rm(output, { recursive: true, force: true }));
   const profile = { isolationRoot: path.join(output, 'copy'), output, seed: 1, repetitions: 1, warmupMs: 0, sampleMs: 1, readyTimeoutMs: 1,
