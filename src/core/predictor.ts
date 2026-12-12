@@ -110,7 +110,7 @@ export class CookiePaybackPlanner {
   displayname = "Cookie Payback Planner";
   name = "Best Deal Helper";
   modId = "BestDealHelper";
-  version = "2053.02";
+  version = "2053.03";
   isLoaded = false;
   isDisposed = false;
   isReloading = false;

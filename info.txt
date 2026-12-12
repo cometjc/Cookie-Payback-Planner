@@ -3,7 +3,7 @@
  "ID": "BestDealHelper",
  "Author": "Jethro Yu",
  "Description": "Just like Laplace's demon, but instead of predicting the universe, it’s all about cookies!",
- "ModVersion": 2053.02,
+ "ModVersion": 2053.03,
  "GameVersion": 2.053,
  "Date": "12/12/2026",
  "Dependencies": [

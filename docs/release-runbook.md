@@ -1,6 +1,6 @@
 # 發布流程
 
-目前發布：`2053.02`；遊戲支援：`2.053`；工坊項目：`2689045003`。
+目前發布：`2053.03`；遊戲支援：`2.053`；工坊項目：`2689045003`。
 
 ## 準備
 
@@ -22,8 +22,8 @@ git diff --check
 提交已驗內容，以 fast-forward 整合至 main。確認遠端尚無目標 tag，再明確推送 main 與該 tag：
 
 ```powershell
-git tag -a 2053.02 -m "Cookie Payback Planner 2053.02"
-git push --atomic origin main refs/tags/2053.02
+git tag -a 2053.03 -m "Cookie Payback Planner 2053.03"
+git push --atomic origin main refs/tags/2053.03
 ```
 
 版本字串依本次發布替換；不要重打已公開 tag，也不要使用 `--tags` 或 force push。GitHub `Releases` workflow 驗證版本、測試、建置、打包並建立 Release。核對該 tag 的 workflow SHA、所有 jobs 結果、Release ZIP 的檔案清單及 main.js／info.txt hash。CI 失敗先修正原因，保留失敗 run，不把本機測試當作遠端 CI 成功。
@@ -45,4 +45,4 @@ git push --atomic origin main refs/tags/2053.02
 
 刪除前先確認分支已合併、沒有唯一工作；保留未合併備份。含 ignored 量測資料的工作樹先保全資料，可保留為 detached checkout。發布完成後核對 main／tag／Release／工坊版本，回報實際檢查結果及限制。
 
-連結：[CI](https://github.com/cometjc/Cookie-Payback-Planner/actions/workflows/release.yml)、[Release](https://github.com/cometjc/Cookie-Payback-Planner/releases/tag/2053.02)、[工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=2689045003)。
+連結：[CI](https://github.com/cometjc/Cookie-Payback-Planner/actions/workflows/release.yml)、[Release](https://github.com/cometjc/Cookie-Payback-Planner/releases/tag/2053.03)、[工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=2689045003)。

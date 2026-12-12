@@ -3,7 +3,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [2053.02] - 2026-12-12
+## [2053.03] - 2026-12-12
 
 ### Added
 - Click upgrades now use your last five minutes of clicks, refreshed every 30 seconds to keep rankings stable. Wait estimates account for expiring buffs.
