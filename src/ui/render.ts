@@ -22,10 +22,14 @@ export function colorSpanInRainbow(this: CookiePaybackPlanner, span: HTMLSpanEle
   span.innerHTML = "";
   for (let i = 0; i < text.length; i++) {
     const charElem = document.createElement("span");
-    charElem.style.color = "hsl(" + (360 * i) / text.length + ",90%,80%)";
+    colorSpanByValue.call(this, charElem, 0, `hsl(${(360 * i) / text.length},90%,80%)`);
     charElem.innerHTML = text[i];
     span.appendChild(charElem);
   }
+}
+
+function outline(edge = "#222") {
+  return `-1px 0 ${edge}, 1px 0 ${edge}, 0 -1px ${edge}, 0 1px ${edge}, 0 1px 3px #000`;
 }
 
 export function colorSpanByValue(this: CookiePaybackPlanner, span: HTMLSpanElement, value: number, color?: string) {
@@ -33,7 +37,7 @@ export function colorSpanByValue(this: CookiePaybackPlanner, span: HTMLSpanEleme
     const fill = color ?? this.colorRender(value);
     span.style.color = fill;
     const edge = chroma.mix(fill, "#000", 0.78, "rgb").hex();
-    span.style.textShadow = `-1px 0 ${edge}, 1px 0 ${edge}, 0 -1px ${edge}, 0 1px ${edge}, 0 1px 3px #000`;
+    span.style.textShadow = outline(edge);
   } catch {
     // ignore invalid colors
   }
@@ -108,6 +112,7 @@ function ensureStoreQuickAutoBuyControls(this: CookiePaybackPlanner) {
 
     const quickButton = document.createElement("a");
     quickButton.id = "cppStoreQuickAutoBuyButton";
+    quickButton.style.textShadow = outline();
     quickButton.classList.add("smallFancyButton", "prefButton", "option");
     quickButton.addEventListener("click", () => {
       this.config.autoBuy = !this.config.autoBuy;
@@ -119,6 +124,7 @@ function ensureStoreQuickAutoBuyControls(this: CookiePaybackPlanner) {
 
     const speedLabel = document.createElement("span");
     speedLabel.id = "cppStoreQuickAutoBuySpeed";
+    speedLabel.style.textShadow = outline();
     speedLabel.style.opacity = "0.9";
     speedLabel.style.fontSize = "12px";
     root.appendChild(speedLabel);
@@ -157,7 +163,7 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
       span.style.fontWeight = "bolder";
       span.style.position = "absolute";
       span.style.bottom = "0px";
-      span.style.textShadow = "0px 2px 6px #000, 0px 1px 1px #000";
+      span.style.textShadow = outline();
       span.style.fontSize = "0.7em";
       span.style.transform = "scale(1, 1.4) translate(3%, -13%)";
       span.style.display = "block";
@@ -407,6 +413,7 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       colorSpanByValue.call(this, span, 0, cached.colorValue);
     } else {
       span.style.removeProperty("color");
+      span.style.textShadow = outline();
     }
   }
 
@@ -429,7 +436,6 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       span.style.fontWeight = "bolder";
       span.style.position = "absolute";
       span.style.bottom = "0px";
-      span.style.textShadow = "0px 2px 6px #000, 0px 1px 1px #000";
       span.style.fontSize = "0.7em";
       span.style.transform = "scale(1, 1.4) translate(3%, -13%)";
       span.style.display = "block";
@@ -446,6 +452,7 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       colorSpanByValue.call(this, span, 0, cached.colorValue);
     } else {
       span.style.removeProperty("color");
+      span.style.textShadow = outline();
     }
   }
 }
