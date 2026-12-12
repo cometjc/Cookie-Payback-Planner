@@ -1,3 +1,4 @@
+import chroma from "chroma-js";
 import type { Building, Upgrade } from "../types/game";
 import type { CookiePaybackPlanner } from "../core/predictor";
 import { l, PlaySound } from "../core/globals";
@@ -29,7 +30,10 @@ export function colorSpanInRainbow(this: CookiePaybackPlanner, span: HTMLSpanEle
 
 export function colorSpanByValue(this: CookiePaybackPlanner, span: HTMLSpanElement, value: number, color?: string) {
   try {
-    span.style.color = color ?? this.colorRender(value);
+    const fill = color ?? this.colorRender(value);
+    span.style.color = fill;
+    const edge = chroma.mix(fill, "#000", 0.78, "rgb").hex();
+    span.style.textShadow = `-1px 0 ${edge}, 1px 0 ${edge}, 0 -1px ${edge}, 0 1px ${edge}, 0 1px 3px #000`;
   } catch {
     // ignore invalid colors
   }
@@ -400,13 +404,14 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       building.l.style.removeProperty("opacity");
     }
     if (cached.colorValue) {
-      span.style.color = cached.colorValue;
+      colorSpanByValue.call(this, span, 0, cached.colorValue);
     } else {
       span.style.removeProperty("color");
     }
   }
 
   for (const upgrade of Game.UpgradesInStore) {
+    if (upgrade.pool === "toggle") continue;
     const token = getItemToken(upgrade);
     const cached = this.notationCache.get(token);
     if (!cached) {
@@ -438,7 +443,7 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       upgradeElement.style.removeProperty("opacity");
     }
     if (cached.colorValue) {
-      span.style.color = cached.colorValue;
+      colorSpanByValue.call(this, span, 0, cached.colorValue);
     } else {
       span.style.removeProperty("color");
     }
@@ -455,7 +460,7 @@ function updateUIInRefresh(this: CookiePaybackPlanner) {
   const adaptiveBudget = this.tuneAdaptiveBudget();
   this.pendingSimRecalc = false;
   const buildings: Building[] = [];
-  const upgrades = [...Game.UpgradesInStore];
+  const upgrades = Game.UpgradesInStore.filter(upgrade => upgrade.pool !== "toggle");
   for (const building of Game.ObjectsById) {
     if (!building.l.classList.contains("toggledOff")) {
       buildings.push(building);

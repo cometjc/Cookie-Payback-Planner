@@ -24,6 +24,7 @@ it.each(['building', 'upgrade'])('reuses the displayed %s color, retains legacy 
   const metric = {score: 1, rankPercentile: 100, rankOrder: 1, normalizedPercent: 100};
   updateNotation.call(planner, item, metric);
   expect(span.style.color).toBe('#abcdef');
+  expect(span.style.textShadow).toContain('#262d35');
   expect(planner.colorRender).toHaveBeenCalledTimes(1);
   colorSpanByValue.call(planner, span, 1);
   expect(planner.colorRender).toHaveBeenCalledTimes(2);

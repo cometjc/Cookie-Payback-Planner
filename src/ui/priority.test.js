@@ -15,6 +15,7 @@ it("indexes priorities once while preserving the reference ordering and ties", (
     getPrice: vi.fn(() => id % 3 === 0 ? 10 : 100),
   }));
   game.ObjectsById = items;
+  game.UpgradesInStore = [{ type: "upgrade", id: 55, pool: "toggle" }];
   const actual = [];
   const planner = {
     getButtonID: key => key,
