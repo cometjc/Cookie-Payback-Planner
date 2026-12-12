@@ -1358,3 +1358,17 @@ raw及final-assessment：tmp/final-strict-natural/1795324208806；runner tmp/fin
 新bundle 88e15251a64ad3fdbc0791e6b4667af22709df322d7e9b4924c38fa0708ea904；將前次已驗bundle的worktree依賴路徑../../node_modules/統一為node_modules/、runtime version改2053.01後，逐byte等於新bundle，沒有其他程式變動。16mods／四buff／bulk1/10/100／amount123/199/200的36對在固定寬裕搜尋budget下，全item／已記錄native outputs／notation exact、前三與購買決策一致；未實購。raw tmp/release-2053-01-deterministic-quality.json，runner同名.mjs，session67508 exit0、owned關閉；等價與品質摘要tmp/release-2053-01-verification.json。此為品質核對，不重稱為2053.01自然量測。
 
 先前使用原搜尋budget的試跑於第8對失配：item數值及非notation native outputs相同，但baseline搜尋timeout、投影未timeout，導致策略前三／顏色不同。保留tmp/release-2053-01-quality.json及同名runner，session2035 exit1、owned正常關閉。固定budget核對只用於隔離計算等價，不變更玩家設定；已於Release說明time-budgeted策略在負載下可能選不同路徑，不把該初次失配隱藏為全部通過。
+
+## Endless Cycle: time to +1 prestige (2026-12-12)
+
+Isolated visible Electron 2.053, 16 mods in matching registry order, 15 s warmup per process. Same reincarnation snapshot (a921e4dc), modified only in isolation: prestige 1 billion with reset cookies at 1,000,000,000.01 levels, no offline earnings, zero cookies and earned cookies. Initial CpS, building/upgrade counts and reset cookies matched. Original prestige + 1 rounded to the same number; original pilot stalled with banking on and timed out at 120 s despite switching it off mid-run. Excluded that pilot and three trials with unequal starting cookies.
+
+Auto-buy x1, sorting on, banking/luck priority/experimental batch off, interval 1000 ms. Elapsed from first completed ranking to first frame where the native prestige difference reached 1; excludes animation and reincarnation. Rotated ABC/BCA/CAB with save reload and planner replacement; last triplet in a fresh process. Small sample, no control over random game events. UI commit b24979b excluded.
+
+| Build | Seconds by round | Median s | Last 120 updates per run p50/p95/max ms | Frame gap p95/max ms |
+|---|---|---:|---|---|
+| A 2053.01 | 92.36 / 83.36 / 85.03 | 85.03 | 18.5 / 89.9 / 294.2 | 36.8 / 297.6 |
+| B 2038c67 | 91.00 / 84.52 / 87.16 | 87.16 | 16.2 / 58.4 / 220.4 | 29.8 / 332.2 |
+| C dd2a5fb | 69.81 / 79.79 / 73.60 | 73.60 | 20.4 / 125.9 / 281.3 | 37.0 / 305.6 |
+
+Median time fell 13.4% vs A and 15.6% vs B. All exceeded the 100 ms update limit; C had worse p95. No top-three oracle comparison. Local samples: `tmp/endless/controlled.jsonl` rows 4-12.
