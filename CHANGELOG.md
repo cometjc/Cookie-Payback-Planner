@@ -3,18 +3,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased]
-### Add
-- Fix the strategy algorithm to A*. Remove Beam and the entire Strategy engine settings section; keep tuning values internal and ignore old saved search settings.
-- Auto-buy Lucky day, Serendipity and Get lucky when affordable, preserving the bank reserve and vaulted upgrades. The new golden cookie upgrade option defaults to on.
-- Value click upgrades from observed clicks over the past five minutes. Publish the click rate every 30 seconds to reduce ranking changes.
-- Confirm the native One mind warning only during that auto-buy call. Keep unrelated prompts manual; explain this behavior in the options.
-### Fix
-- Pause preferences rebuilding while a menu input has focus. Resume normal refreshes after focus leaves, without pausing calculations or auto-buy.
-- Apply the full x10/x100 ownership target and bank checks to manual building clicks. Show the wait for the remaining batch rather than one building.
-- Stop auto-buy during ascension and reincarnation. Check the post-upgrade bank reserve before spending.
-- Keep flat and CpS-dependent click income distinct when estimating waits across timed buff expiry.
-- Preserve the game's native anchor button styles in the options, with keyboard activation and accessible toggle state.
+## [2053.02] - 2026-12-12
+
+### Added
+- Click upgrades now use your last five minutes of clicks, refreshed every 30 seconds to keep rankings stable. Wait estimates account for expiring buffs.
+- With auto-buy enabled, the new **Auto buy special upgrades** option defaults to on. It picks up affordable, unranked upgrades with no immediate gain, including lucky and seasonal upgrades. It respects your vault and bank reserve, skips switches and leaves Chocolate egg out of this priority.
+- Auto-buy confirms only the One mind warning it triggers. Manual purchases and other prompts still require confirmation.
+
+### Changed
+- Recommendations now use A* with built-in tuning. Removed Beam and the strategy settings panel.
+- After a purchase, recommendations use fresh scores without blending in the previous ranking. Ordinary purchases no longer trigger an ascension reset, reducing interruptions during rapid buying.
+
+### Fixed
+- Options respond to mouse and keyboard after menu refreshes. Editing a field pauses menu refreshes until focus leaves.
+- Manual x10/x100 purchases now wait for the entire batch to reach the next multiple while preserving your reserve. Timers show the wait for that batch.
+- Auto-buy pauses during ascension and reincarnation and checks the reserve after accounting for each upgrade.
+- Store rankings and building order stay visible during recalculation. Switches keep their native colors and unranked timers stay white. Compact upgrade labels fit rank and percentage on one line and use the game's text shadows.
 
 ## [2053.01] - 2026-11-23
 ### Fix

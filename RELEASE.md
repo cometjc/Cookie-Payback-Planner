@@ -1,15 +1,16 @@
-## [2053.01] - 2026-11-23
+## [2053.02] - 2026-12-12
 
-Cookie Payback Planner for Cookie Clicker 2.053. Requires CCSE.
+### Added
+- Click upgrades now use your last five minutes of clicks, refreshed every 30 seconds to keep rankings stable. Wait estimates account for expiring buffs.
+- With auto-buy enabled, the new **Auto buy special upgrades** option defaults to on. It picks up affordable, unranked upgrades with no immediate gain, including lucky and seasonal upgrades. It respects your vault and bank reserve, skips switches and leaves Chocolate egg out of this priority.
+- Auto-buy confirms only the One mind warning it triggers. Manual purchases and other prompts still require confirmation.
 
-- Reduce repeated statistics work with guarded production projections and smaller UI updates. Unknown game rules or mod effects retain native calculation.
-- Fix x10/x100 auto-buy: fill the next ownership multiple, checking the whole batch and bank reserves before buying.
-- Include click income and fractional production changes in cache invalidation.
-- Keep strict calculation as the default. Bulk100 approximation remains an optional experiment, disabled by default.
-- Add repeatable isolated profiling, native-core tests and purchase diagnostics.
+### Changed
+- Recommendations now use A* with built-in tuning. Removed Beam and the strategy settings panel.
+- After a purchase, recommendations use fresh scores without blending in the previous ranking. Ordinary purchases no longer trigger an ascension reset, reducing interruptions during rapid buying.
 
-Validated with 16 mods, banking and bulk100 auto-buy: all 1,110 measured updates stayed below 100ms; the maximum was 84.20ms. This describes the tested workload, not every save or mod combination.
-
-Time-budgeted strategy search can choose different paths under load. Deterministic projection checks verify candidate values separately from search timing.
-
-Download the ZIP, extract `BestDealHelper` into your mod directory, or update through Steam Workshop. Preserve your save and existing mod settings.
+### Fixed
+- Options respond to mouse and keyboard after menu refreshes. Editing a field pauses menu refreshes until focus leaves.
+- Manual x10/x100 purchases now wait for the entire batch to reach the next multiple while preserving your reserve. Timers show the wait for that batch.
+- Auto-buy pauses during ascension and reincarnation and checks the reserve after accounting for each upgrade.
+- Store rankings and building order stay visible during recalculation. Switches keep their native colors and unranked timers stay white. Compact upgrade labels fit rank and percentage on one line and use the game's text shadows.

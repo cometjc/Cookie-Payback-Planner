@@ -30,7 +30,7 @@ jobs:
       - name: Package mod
         run: |
           mkdir BestDealHelper
-          cp CHANGELOG.md info.txt thumbnail.png BestDealHelper/
+          cp CHANGELOG.md info.txt BestDealHelper/
           cp dist/main.js BestDealHelper/main.js
           touch "BestDealHelper/Ver_${RELEASE_VERSION}"
           zip -r "BestDealHelper-${RELEASE_VERSION}.zip" BestDealHelper
