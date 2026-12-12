@@ -504,6 +504,13 @@ export function init(this: CookiePaybackPlanner) {
 
   this.styleElement = document.createElement("style");
   this.styleElement.innerHTML = `
+    /* Match the native store price in both graphics modes. */
+    :is([id^="productAcc"], [id^="upgradeAcc"], #cppStoreQuickAutoBuy > *) {
+      text-shadow: 0 2px 6px #000, 0 1px 1px #000;
+    }
+    .noFancy :is([id^="productAcc"], [id^="upgradeAcc"], #cppStoreQuickAutoBuy > *) {
+      text-shadow: 0 0 4px #000, 0 1px 0 #000 !important;
+    }
     .product .content {
       padding-top: 0px;
     }

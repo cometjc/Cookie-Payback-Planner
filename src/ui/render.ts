@@ -1,4 +1,3 @@
-import chroma from "chroma-js";
 import type { Building, Upgrade } from "../types/game";
 import type { CookiePaybackPlanner } from "../core/predictor";
 import { l, PlaySound } from "../core/globals";
@@ -28,18 +27,9 @@ export function colorSpanInRainbow(this: CookiePaybackPlanner, span: HTMLSpanEle
   }
 }
 
-function outline(span: HTMLElement, edge = "#222") {
-  // The game's .noFancy * rule clears normal text shadows.
-  const shadow = `-1px 0 ${edge}, 1px 0 ${edge}, 0 -1px ${edge}, 0 1px ${edge}, -1px -1px ${edge}, 1px -1px ${edge}, -1px 1px ${edge}, 1px 1px ${edge}`;
-  span.style.setProperty("text-shadow", shadow, "important");
-}
-
 export function colorSpanByValue(this: CookiePaybackPlanner, span: HTMLSpanElement, value: number, color?: string) {
   try {
-    const fill = color ?? this.colorRender(value);
-    span.style.color = fill;
-    const edge = fill === "#fff" ? "#222" : chroma.mix(fill, "#000", 0.78, "rgb").hex();
-    outline(span, edge);
+    span.style.color = color ?? this.colorRender(value);
   } catch {
     // ignore invalid colors
   }
@@ -114,7 +104,6 @@ function ensureStoreQuickAutoBuyControls(this: CookiePaybackPlanner) {
 
     const quickButton = document.createElement("a");
     quickButton.id = "cppStoreQuickAutoBuyButton";
-    outline(quickButton);
     quickButton.classList.add("smallFancyButton", "prefButton", "option");
     quickButton.addEventListener("click", () => {
       this.config.autoBuy = !this.config.autoBuy;
@@ -126,7 +115,6 @@ function ensureStoreQuickAutoBuyControls(this: CookiePaybackPlanner) {
 
     const speedLabel = document.createElement("span");
     speedLabel.id = "cppStoreQuickAutoBuySpeed";
-    outline(speedLabel);
     speedLabel.style.opacity = "0.9";
     speedLabel.style.fontSize = "12px";
     root.appendChild(speedLabel);
@@ -153,7 +141,6 @@ function createUpgradeLabel(parent: HTMLElement, id: number) {
     whiteSpace: "nowrap", width: "max-content", transformOrigin: "center bottom",
     transform: "translateX(-50%) scaleY(1.4)",
   });
-  outline(span);
   parent.appendChild(span);
   // Measure only on size changes, outside the purchase loop. Explicit <br> keeps the timer separate.
   if (typeof ResizeObserver !== "undefined") {
@@ -241,7 +228,6 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
       span.id = "productAcc" + me.id;
       span.style.fontWeight = "bolder";
       span.style.display = "block";
-      span.style.filter = "contrast(1.5)";
       this.insertAfter(span, l("productPrice" + me.id));
     }
 
@@ -417,7 +403,6 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       span.id = "productAcc" + building.id;
       span.style.fontWeight = "bolder";
       span.style.display = "block";
-      span.style.filter = "contrast(1.5)";
       this.insertAfter(span, l("productPrice" + building.id));
     }
     if (span.textContent !== cached.text) span.textContent = cached.text;
@@ -430,7 +415,6 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       colorSpanByValue.call(this, span, 0, cached.colorValue);
     } else {
       span.style.removeProperty("color");
-      outline(span);
     }
   }
 
@@ -460,7 +444,6 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
       colorSpanByValue.call(this, span, 0, cached.colorValue);
     } else {
       span.style.removeProperty("color");
-      outline(span);
     }
   }
 }
