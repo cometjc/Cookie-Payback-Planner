@@ -187,14 +187,11 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
       span = createUpgradeLabel(me.l, me.id);
     }
 
-    let nextText = me.waitingTime ? `⏳${me.waitingTime}` : "";
+    let nextText = me.waitingTime || "";
     let nextColorMode: "rainbow" | "solid" = "solid";
     let nextColorValue = "";
     if (metric && metric.score !== 0) {
-      const labelParts: string[] = [];
-      labelParts.push(`${ratingEmoji(metric.rankPercentile, metric.normalizedPercent)} ${formatOrdinalRank(metric.rankOrder)}`);
-      labelParts.push(`${metric.normalizedPercent.toFixed(0)}%`);
-      const label = labelParts.join(" ");
+      const label = `${formatOrdinalRank(metric.rankOrder)} ${metric.normalizedPercent.toFixed(0)}%`;
       nextText = me.waitingTime ? `${me.waitingTime}<br>${label}` : label;
       try {
         nextColorValue = this.colorRender(metric.score);
