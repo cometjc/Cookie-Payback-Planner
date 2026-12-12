@@ -158,6 +158,7 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
     }
     let span = document.getElementById("upgradeAcc" + me.id) as HTMLSpanElement | null;
     if (!span) {
+      this.notationCache.delete(cacheId);
       span = document.createElement("span");
       span.id = "upgradeAcc" + me.id;
       span.style.fontWeight = "bolder";
@@ -220,6 +221,7 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
     }
     let span = document.getElementById("productAcc" + me.id) as HTMLSpanElement | null;
     if (!span) {
+      this.notationCache.delete(cacheId);
       span = document.createElement("span");
       span.id = "productAcc" + me.id;
       span.style.fontWeight = "bolder";

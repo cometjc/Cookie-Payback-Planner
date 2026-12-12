@@ -4,6 +4,20 @@ vi.mock('../core/globals', () => ({Game: game, l: id => ids.get(id), PlaySound()
 import {colorSpanByValue, updateNotation} from './render';
 afterEach(() => {vi.unstubAllGlobals(); ids.clear();});
 
+it.each(['building','upgrade'])('repaints an unchanged %s rank after a store rebuild', type => {
+  const node = {dataset:{cppHoverTracked:'1'},style:{removeProperty(){}},appendChild(){}};
+  const item = {type,id:4,l:node};
+  game.UpgradesInStore = [item]; ids.set('upgrade0',node);
+  let span;
+  vi.stubGlobal('document',{getElementById:()=>null,createElement:()=>span={style:{}}});
+  const p = {calcWaitingTime:()=>'',notationCache:new Map(),colorRender:()=>'#abcdef',colorSpanByValue,insertAfter(){}};
+  const metric = {score:1,rankOrder:1,normalizedPercent:100,rankPercentile:100};
+  updateNotation.call(p,item,metric);
+  updateNotation.call(p,item,metric);
+  expect(span.innerHTML ?? span.textContent).toContain('100%');
+  expect(span.style.color).toBe('#abcdef');
+});
+
 it.each(['building','upgrade'])('shows %s waits even without a recommendation score', type => {
   const node={dataset:{cppHoverTracked:'1'},style:{removeProperty(){}},addEventListener(){}};
   const span={style:{},innerHTML:'',textContent:''};
