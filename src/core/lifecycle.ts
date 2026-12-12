@@ -765,6 +765,7 @@ function removeMenuHook<T>(hooks: T[], target: T | null) {
 }
 
 export function dispose(this: CookiePaybackPlanner, options?: { keepReloadState?: boolean }) {
+  this.optionEvents?.abort();
   this.stopOptionsFocusGuard?.();
   this.stopOptionsFocusGuard = () => {};
   this.stopPantheonBindingObserver?.();

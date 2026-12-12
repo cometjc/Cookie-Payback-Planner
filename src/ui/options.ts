@@ -26,32 +26,40 @@ export function getButtonID(this: CookiePaybackPlanner, config: string) {
   return `CookieProfitPredictor_${config}`;
 }
 
-function createOptionButton() {
+function bindToggles(planner: CookiePaybackPlanner, menu: HTMLElement) {
+  planner.optionEvents?.abort();
+  planner.optionEvents = new AbortController();
+  // Other mods can rebuild the menu contents from HTML, dropping node listeners.
+  const handle = (event: Event) => {
+    const button = (event.target as Element)?.closest<HTMLElement>("a[data-cpp-toggle]");
+    if (!button) return;
+    const key = button.dataset.cppToggle as keyof typeof planner.config;
+    if (button.id !== planner.getButtonID(key) || typeof planner.config[key] !== "boolean") return;
+    if (event.type !== "click") {
+      const { key, repeat } = event as KeyboardEvent;
+      if (key !== "Enter" && key !== " ") return;
+      event.preventDefault();
+      if (repeat || (event.type === "keydown") !== (key === "Enter")) return;
+    }
+    (planner.config as any)[key] = !planner.config[key];
+    planner.markConfigDirty();
+    planner.updateButtonState(key, button.dataset.cppLabel!, button);
+    PlaySound("snd/tick.mp3");
+  };
+  for (const type of ["click", "keydown", "keyup"]) {
+    menu.addEventListener(type, handle, { capture: true, signal: planner.optionEvents.signal });
+  }
+}
+
+export function toggleButton(this: CookiePaybackPlanner, config: string, text: string) {
   const button = document.createElement("a");
   button.classList.add("smallFancyButton", "prefButton", "option");
   button.setAttribute("role", "button");
   button.tabIndex = 0;
-  button.addEventListener("keydown", event => {
-    if (event.key === "Enter" || event.key === " ") event.preventDefault();
-    if (event.key === "Enter") button.click();
-  });
-  button.addEventListener("keyup", event => {
-    if (event.key === " ") { event.preventDefault(); button.click(); }
-  });
-  return button;
-}
-
-export function toggleButton(this: CookiePaybackPlanner, config: string, text: string) {
-  const name = this.getButtonID(config);
-  const button = createOptionButton();
-  button.id = name;
+  button.id = this.getButtonID(config);
+  button.dataset.cppToggle = config;
+  button.dataset.cppLabel = text;
   this.updateButtonState(config, text, button);
-  button.addEventListener("click", () => {
-    (this.config as any)[config] = !(this.config as any)[config];
-    this.markConfigDirty();
-    PlaySound("snd/tick.mp3");
-    this.updateButtonState(config, text, button);
-  });
   return button;
 }
 
@@ -99,23 +107,11 @@ export function autoBuyDiv(this: CookiePaybackPlanner) {
   autoBuyHint.textContent = "Auto-buy confirms the One mind warning only when buying that upgrade. Golden cookie upgrades (Lucky day, Serendipity, Get lucky) are bought when affordable, keeping your bank reserve and respecting vaulted upgrades. Click upgrades use your observed click rate over the past 5 minutes, updated every 30 seconds; their value uses current click income.";
   autoBuyDiv.appendChild(autoBuyHint);
   autoBuyDiv.appendChild(this.toggleButton("enablePerfProfiler", "Enable perf profiler logs"));
-  const button = createOptionButton();
-  button.id = this.getButtonID("experimentalBatch");
-  button.textContent = "Experimental bulk100 acceleration";
+  const button = this.toggleButton("experimentalBatch", "Experimental bulk100 acceleration");
   const hint = document.createElement("p");
   hint.id = this.getButtonID("experimentalBatchHint");
   hint.textContent = "Off by default. Game 2.053 only. One building is checked per update; unchecked buildings or checks older than 10 seconds use native calculations. Recommendations may differ between checks; any detected mismatch disables acceleration. Bank reserve checks remain native.";
   button.setAttribute("aria-describedby", hint.id);
-  const update = () => {
-    button.setAttribute("aria-pressed", String(this.config.experimentalBatch));
-    button.classList.toggle("off", !this.config.experimentalBatch);
-  };
-  update();
-  button.addEventListener("click", () => {
-    this.config.experimentalBatch = !this.config.experimentalBatch;
-    this.markConfigDirty();
-    update();
-  });
   autoBuyDiv.append(button, hint);
   return autoBuyDiv;
 }
@@ -210,6 +206,8 @@ export function colorPickerDiv(this: CookiePaybackPlanner) {
 
 export function addOptionsMenu(this: CookiePaybackPlanner) {
   if (isEditingOptions()) return;
+  const menu = document.getElementById("menu");
+  if (menu) bindToggles(this, menu);
   const body = document.createElement("div");
   body.classList.add("listing");
   body.appendChild(this.sortingDiv());

@@ -138,6 +138,7 @@ export class CookiePaybackPlanner {
   default_config: Config = { ...defaultConfig };
   config: Config = { ...defaultConfig };
   strategySettings = { ...defaultStrategySettings };
+  optionEvents?: AbortController;
   stopOptionsFocusGuard = () => {};
   performanceExperiment = new PerformanceExperiment(this);
   experimentalBatch = new ExperimentalBatch();

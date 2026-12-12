@@ -4,23 +4,29 @@ vi.mock("../core/globals", () => ({Game:game,ensureCCSE:()=>globalThis.CCSE,Play
 import {addOptionsMenu, installOptionsFocusGuard, toggleButton, updateButtonState} from "./options";
 afterEach(() => vi.unstubAllGlobals());
 it("uses the game's anchor styles while retaining toggle state and keyboard activation", () => {
-  const handlers={}, attributes={}, classes=new Set();
-  vi.stubGlobal("document",{createElement:tag=>({tagName:tag,style:{},
+  const menu=new EventTarget(), attributes={}, classes=new Set();
+  vi.stubGlobal("document",{getElementById:()=>menu,createElement:tag=>({tagName:tag,style:{},dataset:{},appendChild(){},
     classList:{add(...names){names.forEach(name=>classes.add(name));},toggle:vi.fn()},
-    setAttribute(key,value){attributes[key]=value;},addEventListener(type,handler){handlers[type]=handler;},
-    click(){handlers.click();}})});
+    setAttribute(key,value){attributes[key]=value;},})});
   const p={config:{autoBuy:false},getButtonID:key=>key,updateButtonState,markConfigDirty:vi.fn()};
-  const button=toggleButton.call(p,"autoBuy","Auto buy");
+  Object.assign(p,{sortingDiv:vi.fn(),autoBuyDiv:vi.fn(),bankingDiv:vi.fn(),intervalBoxDiv:vi.fn(),colorPickerDiv:vi.fn()});
+  vi.stubGlobal("CCSE",{AppendCollapsibleOptionsMenu:vi.fn()});
+  addOptionsMenu.call(p); addOptionsMenu.call(p);
+  const button={...toggleButton.call(p,"autoBuy","Auto buy")};
+  menu.closest=()=>button;
+  const send=(type,key)=>menu.dispatchEvent(Object.assign(new Event(type),{key}));
   expect(button.tagName).toBe("a"); expect(classes.has("option")).toBe(true);
   expect(attributes.role).toBe("button"); expect(button.tabIndex).toBe(0); expect(attributes["aria-pressed"]).toBe("false");
-  handlers.keydown({key:"Enter",preventDefault:vi.fn()}); expect(p.config.autoBuy).toBe(true);
-  handlers.keydown({key:" ",preventDefault:vi.fn()}); expect(p.config.autoBuy).toBe(true);
-  handlers.keyup({key:" ",preventDefault:vi.fn()}); expect(p.config.autoBuy).toBe(false);
+  send("keydown","Enter"); expect(p.config.autoBuy).toBe(true);
+  send("keydown"," "); expect(p.config.autoBuy).toBe(true);
+  send("keyup"," "); expect(p.config.autoBuy).toBe(false);
   expect(attributes["aria-pressed"]).toBe("false"); expect(p.markConfigDirty).toHaveBeenCalledTimes(2);
+  send("click"); expect(p.config.autoBuy).toBe(true);
+  p.optionEvents.abort(); send("click"); expect(p.config.autoBuy).toBe(true);
 });
 it("renders the options without a Strategy engine section or search inputs", () => {
   const created=[];
-  vi.stubGlobal("document",{createElement(tag) {
+  vi.stubGlobal("document",{getElementById:()=>null,createElement(tag) {
     const node={tagName:tag,children:[],classList:{add(){}},appendChild(child){this.children.push(child);}};
     created.push(node); return node;
   }});
