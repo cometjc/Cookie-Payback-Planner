@@ -142,6 +142,31 @@ function ensureStoreQuickAutoBuyControls(this: CookiePaybackPlanner) {
   }
 }
 
+function createUpgradeLabel(parent: HTMLElement, id: number) {
+  const span = document.createElement("span");
+  span.id = "upgradeAcc" + id;
+  Object.assign(span.style, {
+    position: "absolute", bottom: "2px", left: "50%", zIndex: "20", pointerEvents: "none",
+    fontWeight: "bolder", fontSize: "0.7em", textShadow: outline(), textAlign: "center",
+    whiteSpace: "nowrap", width: "max-content", transformOrigin: "center bottom",
+    transform: "translateX(-50%) scaleY(1.4)",
+  });
+  parent.appendChild(span);
+  // Measure only on size changes, outside the purchase loop. Explicit <br> keeps the timer separate.
+  if (typeof ResizeObserver !== "undefined") {
+    const fit = new ResizeObserver(() => {
+      const width = span.offsetWidth;
+      if (width && parent.clientWidth > 4) {
+        const scale = Math.min(1, (parent.clientWidth - 4) / width);
+        span.style.transform = `translateX(-50%) scale(${scale}, 1.4)`;
+      }
+    });
+    fit.observe(span);
+    fit.observe(parent);
+  }
+  return span;
+}
+
 export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrade, metric?: RatioMetric) {
   me.waitingTime = this.calcWaitingTime(me);
   const cacheId = getItemToken(me);
@@ -159,17 +184,7 @@ export function updateNotation(this: CookiePaybackPlanner, me: Building | Upgrad
     let span = document.getElementById("upgradeAcc" + me.id) as HTMLSpanElement | null;
     if (!span) {
       this.notationCache.delete(cacheId);
-      span = document.createElement("span");
-      span.id = "upgradeAcc" + me.id;
-      span.style.fontWeight = "bolder";
-      span.style.position = "absolute";
-      span.style.bottom = "0px";
-      span.style.textShadow = outline();
-      span.style.fontSize = "0.7em";
-      span.style.transform = "scale(1, 1.4) translate(3%, -13%)";
-      span.style.display = "block";
-      span.style.zIndex = "20";
-      me.l.appendChild(span);
+      span = createUpgradeLabel(me.l, me.id);
     }
 
     let nextText = me.waitingTime ? `⏳${me.waitingTime}` : "";
@@ -433,16 +448,7 @@ export function reapplyLastKnownNotationFromCache(this: CookiePaybackPlanner) {
     }
     let span = document.getElementById("upgradeAcc" + upgrade.id) as HTMLSpanElement | null;
     if (!span) {
-      span = document.createElement("span");
-      span.id = "upgradeAcc" + upgrade.id;
-      span.style.fontWeight = "bolder";
-      span.style.position = "absolute";
-      span.style.bottom = "0px";
-      span.style.fontSize = "0.7em";
-      span.style.transform = "scale(1, 1.4) translate(3%, -13%)";
-      span.style.display = "block";
-      span.style.zIndex = "20";
-      upgradeElement.appendChild(span);
+      span = createUpgradeLabel(upgradeElement, upgrade.id);
     }
     if (span.innerHTML !== cached.text) span.innerHTML = cached.text;
     if (cached.opacity) {
