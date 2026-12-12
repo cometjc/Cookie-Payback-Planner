@@ -69,22 +69,9 @@ export function invalidateForExternalChange(planner: CookiePaybackPlanner) {
   planner.strategyState.lastFullRefreshAt = 0;
 }
 
-export function getStableStrategyScore(this: CookiePaybackPlanner, token: string, nextScore: number) {
-  const previous = this.strategyState.scoreByItem.get(token);
-  if (previous === undefined) {
-    this.strategyState.scoreByItem.set(token, nextScore);
-    this.strategyScoreByItem = this.strategyState.scoreByItem;
-    return nextScore;
-  }
-  const alpha = Math.max(0, Math.min(0.95, this.strategySettings.strategySmoothing));
-  const smoothed = previous * alpha + nextScore * (1 - alpha);
-  this.strategyState.scoreByItem.set(token, smoothed);
-  this.strategyScoreByItem = this.strategyState.scoreByItem;
-  return smoothed;
-}
-
 export function refreshStrategyScores(planner: CookiePaybackPlanner, all: Array<Building | Upgrade>, now: number) {
   if (
+    !planner.autoBuyAwaitingFreshBestDeal &&
     now - planner.strategyState.lastRefreshAt < Math.max(100, planner.strategySettings.strategyRecomputeMs) &&
     planner.strategyState.scoreByItem.size
   ) {
@@ -113,7 +100,7 @@ export function refreshStrategyScores(planner: CookiePaybackPlanner, all: Array<
 
   const candidates = buildCandidatePool(planner, all, horizons);
   const stateSignature = getStrategyStateSignature(candidates);
-  const useIncremental = canReuseIncrementalState(planner, stateSignature, now);
+  const useIncremental = !planner.autoBuyAwaitingFreshBestDeal && canReuseIncrementalState(planner, stateSignature, now);
   const budgetMs = useIncremental
     ? Math.max(0.2, planner.strategySettings.strategyAStarIncrementalBudgetMs)
     : Math.max(0.5, planner.strategySettings.strategyBudgetMs);
@@ -135,7 +122,6 @@ export function refreshStrategyScores(planner: CookiePaybackPlanner, all: Array<
     planner.strategyState.fallbackCount++;
     planner.strategyState.astarFallbackCount++;
     nextScores = baseline;
-    planner.strategyState.scoreByItem.clear();
     planner.strategyState.incrementalStreak = 0;
     planner.strategyState.frontier = [];
     planner.strategyState.stateSignature = "";
@@ -154,9 +140,9 @@ export function refreshStrategyScores(planner: CookiePaybackPlanner, all: Array<
   }
 
   planner.strategyState.openPeak = Math.max(planner.strategyState.openPeak, result?.openPeak ?? 0);
-  for (const [token, score] of nextScores) {
-    getStableStrategyScore.call(planner, token, score);
-  }
+  planner.strategyState.scoreByItem = nextScores;
+  planner.strategyScoreByItem = nextScores;
+  planner.autoBuyAwaitingFreshBestDeal = false;
 
   const strategyDuration = performance.now() - strategyStartedAt;
   planner.strategyState.refreshDurationsMs.push(strategyDuration);

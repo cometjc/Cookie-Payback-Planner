@@ -32,3 +32,17 @@ it.each(["timeout","exception"])("uses native baseline scores on A* %s without a
   expect(p.strategyState.frontier).toEqual([]); expect(p.strategyState.astarFallbackCount).toBe(1);
   expect(incremental).not.toHaveBeenCalled();
 });
+it("replaces stale rankings on the first refresh after a purchase", () => {
+  const p = new CookiePaybackPlanner();
+  refreshStrategyScores(p, [], 100000);
+  p.autoBuyBestCandidate = {id:0};
+  p.recordPurchaseUnits(0);
+  refreshStrategyScores(p, [], 100050);
+  expect(full).toHaveBeenCalledOnce();
+  p.recordPurchaseUnits(1);
+  expect(p.autoBuyBestCandidate).toBeNull();
+  full.mockReturnValue({scores:new Map([["building:0",1],["building:1",2]]),mode:"full",frontier:[]});
+  refreshStrategyScores(p, [], 100100);
+  expect(full).toHaveBeenCalledTimes(2);
+  expect([...p.strategyState.scoreByItem.values()]).toEqual([1,2]);
+});

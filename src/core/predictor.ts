@@ -45,7 +45,6 @@ import {
   updateNotation,
   updateUI,
 } from "../ui/render";
-import { getStableStrategyScore } from "../strategy/engine";
 import {
   addOptionsMenu,
   autoBuyDiv,
@@ -271,7 +270,6 @@ export class CookiePaybackPlanner {
   estimateWaitSeconds = estimateWaitSeconds;
   sampleSmoothedClickCps = sampleSmoothedClickCps;
   updateNotation = updateNotation;
-  getStableStrategyScore = getStableStrategyScore;
   arrayCommonInTheSameOrder = arrayCommonInTheSameOrder;
   reapplyLastKnownStoreOrder = reapplyLastKnownStoreOrder;
   reapplyLastKnownNotationFromCache = reapplyLastKnownNotationFromCache;

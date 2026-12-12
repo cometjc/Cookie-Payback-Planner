@@ -48,7 +48,6 @@ export const defaultStrategySettings = {
   strategyAStarIncrementalBudgetMs: 1.6,
   strategyAStarMaxIncrementalStreak: 4,
   strategyBudgetMs: 5.2,
-  strategySmoothing: 0.62,
   strategyRecomputeMs: 320,
   strategyFullRefreshMs: 1200,
   strategyHorizonMinSec: 30,

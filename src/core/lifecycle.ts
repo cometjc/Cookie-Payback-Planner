@@ -198,6 +198,10 @@ export function recordPurchaseUnits(this: CookiePaybackPlanner, units: number) {
     return;
   }
   this.purchaseRateWindow.add(units);
+  this.autoBuyAwaitingFreshBestDeal = true;
+  this.autoBuyBestCandidate = null;
+  this.autoBuyBestCandidateAt = 0;
+  this.autoBuyBestCandidateToken = "";
 }
 
 export function getRecentPurchaseUnitsPerSec(this: CookiePaybackPlanner) {
